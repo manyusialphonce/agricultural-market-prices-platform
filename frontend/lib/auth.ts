@@ -35,10 +35,10 @@ export const auth = betterAuth({
     minPasswordLength: 8,
     maxPasswordLength: 128,
     revokeSessionsOnPasswordReset: true,
-    async sendResetPassword({ user, url }) {
-      // No transactional email provider is connected yet. Log the single-use
-      // link so the flow can be completed and wire an email sender here.
-      console.log(`[v0] Password reset link requested for ${user.email}: ${url}`)
+    async sendResetPassword() {
+      // Never write single-use password-reset tokens or URLs to application logs.
+      // A transactional email provider must be configured before production use.
+      console.error('Password reset email delivery is not configured.')
     },
   },
   user: {
