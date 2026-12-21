@@ -43,8 +43,14 @@ export function SiteHeader() {
           >
             Sign in
           </Link>
-          <Link href="/register" className={cn(buttonVariants(), 'h-9 px-4 text-sm')}>
-            Get started
+          <Link
+            href="/register?role=buyer"
+            className={cn(buttonVariants({ variant: 'outline' }), 'h-9 px-3.5 text-sm')}
+          >
+            Source produce
+          </Link>
+          <Link href="/register?role=farmer" className={cn(buttonVariants(), 'h-9 px-4 text-sm')}>
+            Sell produce
           </Link>
         </div>
 
@@ -85,11 +91,18 @@ export function SiteHeader() {
                 Sign in
               </Link>
               <Link
-                href="/register"
+                href="/register?role=farmer"
                 onClick={() => setOpen(false)}
                 className={cn(buttonVariants(), 'h-10 text-sm')}
               >
-                Get started
+                Sell produce
+              </Link>
+              <Link
+                href="/register?role=buyer"
+                onClick={() => setOpen(false)}
+                className={cn(buttonVariants({ variant: 'outline' }), 'col-span-2 h-10 text-sm')}
+              >
+                Source produce as a buyer
               </Link>
             </div>
           </nav>

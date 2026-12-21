@@ -2,9 +2,8 @@
 
 import * as React from 'react'
 import Link from 'next/link'
-import { usePathname } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import {
-  ArrowLeftRight,
   Bell,
   BellRing,
   Bookmark,
@@ -13,42 +12,50 @@ import {
   ChevronRight,
   CircleUserRound,
   ClipboardCheck,
+  ClipboardList,
   Coins,
   FileBarChart2,
+  Flag,
   FlaskConical,
   GitCompareArrows,
   Home,
   LayoutDashboard,
+  Loader2,
   LogOut,
   Menu,
+  MessageSquare,
   Package,
   PanelLeftClose,
   PanelLeftOpen,
   Search,
   Settings,
   ShieldCheck,
+  ShoppingBasket,
   Store,
+  Truck,
   Users,
   X,
   type LucideIcon,
 } from 'lucide-react'
 import { Brand, BrandMark } from '@/components/brand'
 import { ThemeToggle } from '@/components/theme-toggle'
-import { useAppState } from '@/components/app-state'
+import { authClient } from '@/lib/auth-client'
 import { DEMO_NOW } from '@/lib/data'
 import { formatDate, initials } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
-type Portal = 'farmer' | 'admin'
+type Portal = 'farmer' | 'buyer' | 'admin'
 
-type NavItem = { href: string; label: string; icon: LucideIcon; badge?: number }
-
-type NavSection = { title: string; items: NavItem[] }
+type NavItem = { href: string; label: string; icon: LucideIcon }
 
 type PortalUser = { name: string; role: string; email: string }
 
-const FARMER_ITEMS: Omit<NavItem, 'badge'>[] = [
+const FARMER_ITEMS: NavItem[] = [
   { href: '/farmer/dashboard', label: 'Overview', icon: LayoutDashboard },
+  { href: '/farmer/listings', label: 'My Listings', icon: Package },
+  { href: '/farmer/requests', label: 'Purchase Requests', icon: ClipboardList },
+  { href: '/farmer/orders', label: 'Orders', icon: Truck },
+  { href: '/farmer/messages', label: 'Messages', icon: MessageSquare },
   { href: '/farmer/market-prices', label: 'Market Prices', icon: Store },
   { href: '/farmer/compare', label: 'Compare Markets', icon: GitCompareArrows },
   { href: '/farmer/price-history', label: 'Price History', icon: ChartLine },
@@ -58,58 +65,93 @@ const FARMER_ITEMS: Omit<NavItem, 'badge'>[] = [
   { href: '/farmer/profile', label: 'My Profile', icon: CircleUserRound },
 ]
 
-const ADMIN_ITEMS: Omit<NavItem, 'badge'>[] = [
+const BUYER_ITEMS: NavItem[] = [
+  { href: '/buyer/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { href: '/buyer/marketplace', label: 'Marketplace', icon: ShoppingBasket },
+  { href: '/buyer/compare', label: 'Compare Commodities', icon: GitCompareArrows },
+  { href: '/buyer/requests', label: 'Purchase Requests', icon: ClipboardList },
+  { href: '/buyer/orders', label: 'Orders', icon: Truck },
+  { href: '/buyer/messages', label: 'Messages', icon: MessageSquare },
+  { href: '/buyer/favorites', label: 'Favorites', icon: Bookmark },
+  { href: '/buyer/notifications', label: 'Notifications', icon: BellRing },
+  { href: '/buyer/profile', label: 'Profile', icon: CircleUserRound },
+]
+
+const ADMIN_ITEMS: NavItem[] = [
   { href: '/admin/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { href: '/admin/users', label: 'Farmers & Users', icon: Users },
+  { href: '/admin/users', label: 'Users', icon: Users },
+  { href: '/admin/listings', label: 'Listing Moderation', icon: Package },
+  { href: '/admin/requests', label: 'Purchase Requests', icon: ClipboardList },
+  { href: '/admin/orders', label: 'Orders', icon: Truck },
+  { href: '/admin/moderation', label: 'Suspicious Activity', icon: Flag },
   { href: '/admin/commodities', label: 'Commodities', icon: Package },
   { href: '/admin/markets', label: 'Markets', icon: Store },
   { href: '/admin/prices', label: 'Price Records', icon: FlaskConical },
   { href: '/admin/verifications', label: 'Price Review', icon: ClipboardCheck },
-  { href: '/admin/reports', label: 'Reports', icon: FileBarChart2 },
+  { href: '/admin/reports', label: 'Analytics Reports', icon: FileBarChart2 },
   { href: '/admin/settings', label: 'Settings', icon: Settings },
 ]
 
-const SECTIONS: Record<Portal, { primary: string; label: string }[]> = {
-  farmer: [
-    { primary: 'Overview', label: 'Farmer portal' },
-    { primary: 'Market Prices', label: 'Market Prices' },
-    { primary: 'Compare Markets', label: 'Compare Markets' },
-    { primary: 'Price History', label: 'Price History' },
-    { primary: 'Selling Calculator', label: 'Selling Calculator' },
-    { primary: 'My Favorites', label: 'My Favorites' },
-    { primary: 'Notifications', label: 'Notifications' },
-    { primary: 'My Profile', label: 'My Profile' },
-  ],
-  admin: [
-    { primary: 'Dashboard', label: 'Administration' },
-    { primary: 'Farmers & Users', label: 'Users' },
-    { primary: 'Commodities', label: 'Commodities' },
-    { primary: 'Markets', label: 'Markets' },
-    { primary: 'Price Records', label: 'Price Records' },
-    { primary: 'Price Review', label: 'Price Review' },
-    { primary: 'Reports', label: 'Reports' },
-    { primary: 'Settings', label: 'Settings' },
-  ],
+const PORTAL_META: Record<
+  Portal,
+  { label: string; home: string; navLabel: string; searchTarget: string; searchLabel: string; searchPlaceholder: string }
+> = {
+  farmer: {
+    label: 'Farmer portal',
+    home: '/farmer/dashboard',
+    navLabel: 'Farmer portal',
+    searchTarget: '/farmer/market-prices',
+    searchLabel: 'Search commodities or markets',
+    searchPlaceholder: 'Search commodities or markets…',
+  },
+  buyer: {
+    label: 'Buyer portal',
+    home: '/buyer/dashboard',
+    navLabel: 'Buyer portal',
+    searchTarget: '/buyer/marketplace',
+    searchLabel: 'Search produce listings',
+    searchPlaceholder: 'Search produce, farmers or regions…',
+  },
+  admin: {
+    label: 'Admin portal',
+    home: '/admin/dashboard',
+    navLabel: 'Admin portal',
+    searchTarget: '/admin/prices',
+    searchLabel: 'Search price records',
+    searchPlaceholder: 'Search price records…',
+  },
+}
+
+function itemsFor(portal: Portal) {
+  if (portal === 'farmer') return FARMER_ITEMS
+  if (portal === 'buyer') return BUYER_ITEMS
+  return ADMIN_ITEMS
 }
 
 export function AppShell({
   portal,
   user,
+  unreadCount = 0,
   pendingVerifications = 0,
+  badges,
   children,
 }: {
   portal: Portal
   user: PortalUser
+  unreadCount?: number
   pendingVerifications?: number
+  badges?: Record<string, number>
   children: React.ReactNode
 }) {
   const pathname = usePathname()
-  const { notifications } = useAppState()
-  const unread = notifications.filter((n) => !n.read).length
+  const router = useRouter()
+  const meta = PORTAL_META[portal]
+  const items = itemsFor(portal)
 
   const [collapsed, setCollapsed] = React.useState(false)
   const [mobileOpen, setMobileOpen] = React.useState(false)
   const [userMenuOpen, setUserMenuOpen] = React.useState(false)
+  const [signingOut, setSigningOut] = React.useState(false)
   const userMenuRef = React.useRef<HTMLDivElement>(null)
 
   React.useEffect(() => {
@@ -144,34 +186,51 @@ export function AppShell({
     }
   }, [mobileOpen])
 
-  const navSections: NavSection[] = React.useMemo(() => {
-    if (portal === 'farmer') {
-      return [
-        { title: 'Menu', items: FARMER_ITEMS.map((item) => ({ ...item })) },
-      ]
+  async function handleSignOut() {
+    setSigningOut(true)
+    try {
+      await authClient.signOut()
+    } catch (error) {
+      console.log('[v0] sign out request failed:', error)
+    } finally {
+      router.push('/login')
+      router.refresh()
     }
-    return [
-      { title: 'Management', items: ADMIN_ITEMS.map((item) => ({ ...item })) },
-    ]
-  }, [portal])
-
-  const badgeFor = (item: NavItem) => {
-    if (portal === 'farmer' && item.href === '/farmer/notifications') return unread
-    if (portal === 'admin' && item.href === '/admin/verifications') return pendingVerifications
-    return 0
   }
 
   const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`)
 
-  const currentLabel =
-    Object.values(SECTIONS[portal]).find((section) => {
-      const match = navSections.flatMap((s) => s.items).find((item) => isActive(item.href))
-      return match?.label === section.primary
-    })?.label ?? 'Overview'
+  const badgeFor = (item: NavItem) => {
+    if (badges && badges[item.href] !== undefined) return badges[item.href]
+    if ((portal === 'farmer' || portal === 'buyer') && item.href.endsWith('/notifications')) return unreadCount
+    if (portal === 'admin' && item.href === '/admin/verifications') return pendingVerifications
+    return 0
+  }
 
-  const portalLabel = portal === 'farmer' ? 'Farmer portal' : 'Admin portal'
-  const homeHref = portal === 'farmer' ? '/farmer/dashboard' : '/admin/dashboard'
-  const searchTarget = portal === 'farmer' ? '/farmer/market-prices' : '/admin/prices'
+  const currentItem =
+    items.find((item) => isActive(item.href)) ??
+    items
+      .filter((item) => pathname.startsWith(item.href))
+      .sort((a, b) => b.href.length - a.href.length)[0]
+  const currentLabel = currentItem?.label ?? 'Overview'
+  const profileHref = portal === 'farmer' ? '/farmer/profile' : portal === 'buyer' ? '/buyer/profile' : '/admin/settings'
+  const notificationsHref = portal === 'buyer' ? '/buyer/notifications' : '/farmer/notifications'
+
+  const portalNote =
+    portal === 'farmer'
+      ? {
+          title: 'Record standards',
+          body: 'Every price shows its market, collection date and review status.',
+        }
+      : portal === 'buyer'
+        ? {
+            title: 'Buyer protection',
+            body: 'Verified farmers carry a trust badge. Report suspicious listings from any product page.',
+          }
+        : {
+            title: 'Moderation queue',
+            body: 'Approve listings, act on reports and keep buyer requests moving.',
+          }
 
   return (
     <div className="min-h-dvh bg-background lg:flex">
@@ -189,11 +248,11 @@ export function AppShell({
           )}
         >
           {collapsed ? (
-            <Link href={homeHref} aria-label="ShambaPulse home">
+            <Link href={meta.home} aria-label="ShambaPulse home">
               <BrandMark />
             </Link>
           ) : (
-            <Brand href={homeHref} showTagline />
+            <Brand href={meta.home} showTagline />
           )}
           {!collapsed && (
             <button
@@ -223,53 +282,52 @@ export function AppShell({
         <div className={cn('flex-1 overflow-y-auto py-4', collapsed ? 'px-2.5' : 'px-3')}>
           {!collapsed && (
             <p className="mb-3 px-2.5 text-[11px] font-semibold tracking-[0.12em] text-muted-foreground uppercase">
-              {portalLabel}
+              {meta.label}
             </p>
           )}
-          <nav aria-label={portal === 'farmer' ? 'Farmer portal' : 'Admin portal'}>
-            {navSections.map((section) => (
-              <div key={section.title}>
-                <ul className="flex flex-col gap-0.5">
-                  {section.items.map((item) => {
-                    const active = isActive(item.href)
-                    const badge = badgeFor(item)
-                    return (
-                      <li key={item.href}>
-                        <Link
-                          href={item.href}
-                          aria-current={active ? 'page' : undefined}
-                          title={collapsed ? item.label : undefined}
-                          className={cn(
-                            'group relative flex items-center rounded-xl text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60',
-                            collapsed ? 'h-10 justify-center' : 'h-10 gap-3 px-3',
-                            active
-                              ? 'bg-brand-soft text-primary'
-                              : 'text-muted-foreground hover:bg-muted hover:text-foreground'
-                          )}
-                        >
-                          <item.icon
-                            className={cn('size-[18px] shrink-0', active ? 'text-primary' : 'text-muted-foreground group-hover:text-foreground')}
-                            aria-hidden="true"
+          <nav aria-label={meta.navLabel}>
+            <ul className="flex flex-col gap-0.5">
+              {items.map((item) => {
+                const active = isActive(item.href)
+                const badge = badgeFor(item)
+                return (
+                  <li key={item.href}>
+                    <Link
+                      href={item.href}
+                      aria-current={active ? 'page' : undefined}
+                      title={collapsed ? item.label : undefined}
+                      className={cn(
+                        'group relative flex items-center rounded-xl text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60',
+                        collapsed ? 'h-10 justify-center' : 'h-10 gap-3 px-3',
+                        active
+                          ? 'bg-brand-soft text-primary'
+                          : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+                      )}
+                    >
+                      <item.icon
+                        className={cn(
+                          'size-[18px] shrink-0',
+                          active ? 'text-primary' : 'text-muted-foreground group-hover:text-foreground'
+                        )}
+                        aria-hidden="true"
+                      />
+                      {!collapsed && <span className="flex-1 truncate">{item.label}</span>}
+                      {badge > 0 &&
+                        (collapsed ? (
+                          <span
+                            className="absolute top-1.5 right-2 size-2 rounded-full bg-destructive"
+                            aria-label={`${badge} pending`}
                           />
-                          {!collapsed && <span className="flex-1 truncate">{item.label}</span>}
-                          {badge > 0 &&
-                            (collapsed ? (
-                              <span
-                                className="absolute top-1.5 right-2 size-2 rounded-full bg-destructive"
-                                aria-label={`${badge} unread`}
-                              />
-                            ) : (
-                              <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1.5 text-[11px] font-semibold text-white tabular-nums">
-                                {badge}
-                              </span>
-                            ))}
-                        </Link>
-                      </li>
-                    )
-                  })}
-                </ul>
-              </div>
-            ))}
+                        ) : (
+                          <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1.5 text-[11px] font-semibold text-white tabular-nums">
+                            {badge}
+                          </span>
+                        ))}
+                    </Link>
+                  </li>
+                )
+              })}
+            </ul>
           </nav>
         </div>
 
@@ -278,32 +336,12 @@ export function AppShell({
             <div className="rounded-xl border border-border bg-background px-3 py-2.5">
               <p className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
                 <ShieldCheck className="size-3.5 text-primary" aria-hidden="true" />
-                Record standards
+                {portalNote.title}
               </p>
-              <p className="mt-1 text-[11.5px] leading-relaxed text-muted-foreground">
-                Every price shows its market, collection date and review status.
-              </p>
+              <p className="mt-1 text-[11.5px] leading-relaxed text-muted-foreground">{portalNote.body}</p>
             </div>
-            <Link
-              href={portal === 'farmer' ? '/admin/dashboard' : '/farmer/dashboard'}
-              className="mt-2 flex h-9 items-center gap-2.5 rounded-xl px-3 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-            >
-              <ArrowLeftRight className="size-4" aria-hidden="true" />
-              {portal === 'farmer' ? 'Open admin portal' : 'Open farmer portal'}
-            </Link>
           </div>
-        ) : (
-          <div className="flex flex-col items-center gap-2 border-t border-sidebar-border py-3">
-            <Link
-              href={portal === 'farmer' ? '/admin/dashboard' : '/farmer/dashboard'}
-              aria-label={portal === 'farmer' ? 'Open admin portal' : 'Open farmer portal'}
-              title={portal === 'farmer' ? 'Open admin portal' : 'Open farmer portal'}
-              className="inline-flex size-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-            >
-              <ArrowLeftRight className="size-4" />
-            </Link>
-          </div>
-        )}
+        ) : null}
       </aside>
 
       {/* Mobile drawer */}
@@ -317,7 +355,7 @@ export function AppShell({
           />
           <div className="absolute inset-y-0 left-0 flex w-[290px] max-w-[85vw] flex-col border-r border-border bg-sidebar shadow-2xl">
             <div className="flex h-16 items-center justify-between border-b border-border px-4">
-              <Brand href={homeHref} showTagline />
+              <Brand href={meta.home} showTagline />
               <button
                 type="button"
                 onClick={() => setMobileOpen(false)}
@@ -329,10 +367,10 @@ export function AppShell({
             </div>
             <nav aria-label="Mobile portal navigation" className="flex-1 overflow-y-auto px-3 py-4">
               <p className="mb-2 px-2.5 text-[11px] font-semibold tracking-[0.12em] text-muted-foreground uppercase">
-                {portalLabel}
+                {meta.label}
               </p>
               <ul className="flex flex-col gap-0.5">
-                {navSections.flatMap((section) => section.items).map((item) => {
+                {items.map((item) => {
                   const active = isActive(item.href)
                   const badge = badgeFor(item)
                   return (
@@ -361,20 +399,19 @@ export function AppShell({
                 })}
               </ul>
               <div className="mt-4 border-t border-border pt-4">
-                <Link
-                  href={portal === 'farmer' ? '/admin/dashboard' : '/farmer/dashboard'}
-                  className="flex h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
+                <button
+                  type="button"
+                  onClick={handleSignOut}
+                  disabled={signingOut}
+                  className="flex h-11 w-full items-center gap-3 rounded-xl px-3 text-sm font-medium text-destructive transition-colors hover:bg-danger-soft disabled:opacity-60"
                 >
-                  <ArrowLeftRight className="size-[18px]" aria-hidden="true" />
-                  {portal === 'farmer' ? 'Open admin portal' : 'Open farmer portal'}
-                </Link>
-                <Link
-                  href="/login"
-                  className="flex h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
-                >
-                  <LogOut className="size-[18px]" aria-hidden="true" />
+                  {signingOut ? (
+                    <Loader2 className="size-[18px] animate-spin" aria-hidden="true" />
+                  ) : (
+                    <LogOut className="size-[18px]" aria-hidden="true" />
+                  )}
                   Sign out
-                </Link>
+                </button>
               </div>
             </nav>
           </div>
@@ -401,7 +438,7 @@ export function AppShell({
                   const form = event.currentTarget
                   const input = form.elements.namedItem('q') as HTMLInputElement | null
                   const value = input?.value.trim() ?? ''
-                  window.location.assign(value ? `${searchTarget}?q=${encodeURIComponent(value)}` : searchTarget)
+                  window.location.assign(value ? `${meta.searchTarget}?q=${encodeURIComponent(value)}` : meta.searchTarget)
                 }}
                 className="relative"
               >
@@ -410,17 +447,13 @@ export function AppShell({
                   aria-hidden="true"
                 />
                 <label htmlFor="portal-search" className="sr-only">
-                  {portal === 'farmer' ? 'Search commodities or markets' : 'Search price records'}
+                  {meta.searchLabel}
                 </label>
                 <input
                   id="portal-search"
                   name="q"
                   type="search"
-                  placeholder={
-                    portal === 'farmer'
-                      ? 'Search commodities or markets…'
-                      : 'Search price records…'
-                  }
+                  placeholder={meta.searchPlaceholder}
                   className="h-9 w-[240px] rounded-xl border border-border bg-card pr-3 pl-9 text-sm text-foreground transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/40 lg:w-[300px]"
                 />
               </form>
@@ -434,20 +467,7 @@ export function AppShell({
             </span>
             <ThemeToggle className="bg-card" />
 
-            {portal === 'farmer' ? (
-              <Link
-                href="/farmer/notifications"
-                aria-label={unread > 0 ? `${unread} unread notifications` : 'Notifications'}
-                className="relative inline-flex size-9 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-              >
-                <Bell className="size-4" aria-hidden="true" />
-                {unread > 0 && (
-                  <span className="absolute -top-1 -right-1 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-semibold text-white tabular-nums">
-                    {unread}
-                  </span>
-                )}
-              </Link>
-            ) : (
+            {portal === 'admin' ? (
               <Link
                 href="/admin/verifications"
                 aria-label={`${pendingVerifications} price records awaiting review`}
@@ -457,6 +477,19 @@ export function AppShell({
                 {pendingVerifications > 0 && (
                   <span className="absolute -top-1 -right-1 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-warning px-1 text-[10px] font-semibold text-slate-950 tabular-nums">
                     {pendingVerifications}
+                  </span>
+                )}
+              </Link>
+            ) : (
+              <Link
+                href={notificationsHref}
+                aria-label={unreadCount > 0 ? `${unreadCount} unread notifications` : 'Notifications'}
+                className="relative inline-flex size-9 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+              >
+                <Bell className="size-4" aria-hidden="true" />
+                {unreadCount > 0 && (
+                  <span className="absolute -top-1 -right-1 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-semibold text-white tabular-nums">
+                    {unreadCount}
                   </span>
                 )}
               </Link>
@@ -491,39 +524,37 @@ export function AppShell({
                   </div>
                   <div className="my-1 h-px bg-border" />
                   <Link
-                    href={portal === 'farmer' ? '/farmer/profile' : '/admin/settings'}
+                    href={profileHref}
                     role="menuitem"
                     className="flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm text-foreground transition-colors hover:bg-muted"
                   >
-                    {portal === 'farmer' ? (
-                      <>
-                        <CircleUserRound className="size-4 text-muted-foreground" aria-hidden="true" />
-                        My profile
-                      </>
-                    ) : (
+                    {portal === 'admin' ? (
                       <>
                         <Settings className="size-4 text-muted-foreground" aria-hidden="true" />
                         Admin settings
                       </>
+                    ) : (
+                      <>
+                        <CircleUserRound className="size-4 text-muted-foreground" aria-hidden="true" />
+                        {portal === 'buyer' ? 'My profile' : 'My profile'}
+                      </>
                     )}
                   </Link>
-                  <Link
-                    href={portal === 'farmer' ? '/admin/dashboard' : '/farmer/dashboard'}
-                    role="menuitem"
-                    className="flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm text-foreground transition-colors hover:bg-muted"
-                  >
-                    <ArrowLeftRight className="size-4 text-muted-foreground" aria-hidden="true" />
-                    {portal === 'farmer' ? 'Switch to admin portal' : 'Switch to farmer portal'}
-                  </Link>
                   <div className="my-1 h-px bg-border" />
-                  <Link
-                    href="/login"
+                  <button
+                    type="button"
                     role="menuitem"
-                    className="flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm text-destructive transition-colors hover:bg-danger-soft"
+                    onClick={handleSignOut}
+                    disabled={signingOut}
+                    className="flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-sm text-destructive transition-colors hover:bg-danger-soft disabled:opacity-60"
                   >
-                    <LogOut className="size-4" aria-hidden="true" />
+                    {signingOut ? (
+                      <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                    ) : (
+                      <LogOut className="size-4" aria-hidden="true" />
+                    )}
                     Sign out
-                  </Link>
+                  </button>
                 </div>
               )}
             </div>
@@ -533,11 +564,11 @@ export function AppShell({
         <main className="mx-auto w-full max-w-[1360px] flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
           <nav aria-label="Breadcrumb" className="no-print mb-5 flex items-center gap-1.5 text-[12.5px] text-muted-foreground">
             <Link
-              href={homeHref}
+              href={meta.home}
               className="inline-flex items-center gap-1.5 rounded-md px-1 py-0.5 transition-colors hover:text-foreground"
             >
               <Home className="size-3.5" aria-hidden="true" />
-              <span>{portal === 'farmer' ? 'Farmer' : 'Admin'}</span>
+              <span>{portal === 'farmer' ? 'Farmer' : portal === 'buyer' ? 'Buyer' : 'Admin'}</span>
             </Link>
             <ChevronRight className="size-3.5 shrink-0" aria-hidden="true" />
             <span className="font-medium text-foreground" aria-current="page">

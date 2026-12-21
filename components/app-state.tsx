@@ -250,25 +250,12 @@ function buildSeedCalculations(): SavedCalculation[] {
 }
 
 export function AppStateProvider({ children }: { children: React.ReactNode }) {
-  const [favoriteCommodities, setFavoriteCommodities] = React.useState<string[]>([
-    'maize',
-    'beans',
-    'tomatoes',
-  ])
-  const [favoriteMarkets, setFavoriteMarkets] = React.useState<string[]>([
-    'mwanjelwa',
-    'kariakoo',
-    'kirumba',
-  ])
-  const [savedComparisons, setSavedComparisons] = React.useState<SavedComparison[]>(() =>
-    buildSeedComparisons()
-  )
-  const [savedCalculations, setSavedCalculations] = React.useState<SavedCalculation[]>(() =>
-    buildSeedCalculations()
-  )
-  const [notifications, setNotifications] = React.useState<AppNotification[]>(() =>
-    buildSeedNotifications()
-  )
+  // New accounts start empty: nothing is preloaded or inherited from another user.
+  const [favoriteCommodities, setFavoriteCommodities] = React.useState<string[]>([])
+  const [favoriteMarkets, setFavoriteMarkets] = React.useState<string[]>([])
+  const [savedComparisons, setSavedComparisons] = React.useState<SavedComparison[]>([])
+  const [savedCalculations, setSavedCalculations] = React.useState<SavedCalculation[]>([])
+  const [notifications, setNotifications] = React.useState<AppNotification[]>([])
   const [notificationPrefs, setNotificationPrefs] = React.useState<NotificationPrefs>({
     priceIncrease: true,
     priceDecrease: true,

@@ -1,453 +1,228 @@
-'use client'
-
-import * as React from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import {
-  Activity,
-  ArrowDownRight,
   ArrowRight,
-  ArrowUpRight,
-  BellRing,
-  Bookmark,
-  Calculator,
-  GitCompareArrows,
-  History,
+  BadgeCheck,
+  ChartLine,
+  ClipboardList,
+  HandCoins,
+  MapPin,
   Package,
-  ShieldCheck,
-  Store,
-  TrendingUp,
-  Wallet,
-  Wheat,
+  Plus,
+  Truck,
 } from 'lucide-react'
-import { useAppState } from '@/components/app-state'
-import { PageHeader, StatCard, EmptyState } from '@/components/shared/data-display'
-import { Panel, PanelHeader, PanelBody, PanelFooter } from '@/components/shared/panel'
-import { TrendBadge, VerificationBadge } from '@/components/shared/status-badge'
-import { PriceTrendCard } from '@/components/farmer/price-trend-card'
-import { MarketMiniCompare } from '@/components/farmer/market-mini-compare'
-import {
-  CURRENT_FARMER,
-  DEMO_NOW,
-  getAllCommoditySummaries,
-  getMarketQuotes,
-  getRecentRecords,
-} from '@/lib/data'
-import { bestNetOpportunity, compareMarketReturns } from '@/lib/calc'
-import {
-  formatDate,
-  formatNumber,
-  formatPct,
-  formatTime,
-  formatTimeAgo,
-  formatTZS,
-  initials,
-} from '@/lib/format'
-import { cn } from '@/lib/utils'
+import { PageHeader } from '@/components/marketplace/page-header'
+import { ListingStatus, OrderStatus, RequestStatus } from '@/components/marketplace/status-pill'
+import { Panel, PanelBody, PanelHeader } from '@/components/shared/panel'
+import { Badge, TrendBadge } from '@/components/shared/status-badge'
+import { getCommoditySummary, getRegion } from '@/lib/data'
+import { formatDate, formatNumber, formatTZS, formatTimeAgo } from '@/lib/format'
+import { getFarmerListings, getOrdersForFarmer, getRequestsForFarmer } from '@/lib/marketplace'
+import { requireRole } from '@/lib/session'
 
-function hoursAgo(hours: number) {
-  return new Date(DEMO_NOW.getTime() - hours * 3600000).toISOString()
-}
+export const metadata = { title: 'Farmer dashboard' }
 
-const QUICK_ACTIONS = [
-  {
-    href: '/farmer/market-prices',
-    label: 'Explore market prices',
-    icon: Store,
-    tone: 'bg-brand-soft text-primary',
-  },
-  {
-    href: '/farmer/compare',
-    label: 'Compare markets',
-    icon: GitCompareArrows,
-    tone: 'bg-info-soft text-info',
-  },
-  {
-    href: '/farmer/calculator',
-    label: 'Estimate net returns',
-    icon: Calculator,
-    tone: 'bg-warning-soft text-amber-700 dark:text-amber-300',
-  },
-  {
-    href: '/farmer/price-history',
-    label: 'Review price history',
-    icon: History,
-    tone: 'bg-muted text-muted-foreground',
-  },
-]
+export default async function FarmerDashboardPage() {
+  const user = await requireRole('farmer')
+  const [listings, requests, orders] = await Promise.all([
+    getFarmerListings(user.id),
+    getRequestsForFarmer(user.id),
+    getOrdersForFarmer(user.id),
+  ])
 
-export default function FarmerDashboardPage() {
-  const { favoriteCommodities, notifications } = useAppState()
-  const unread = notifications.filter((notification) => !notification.read).length
+  const region = user.regionId ? getRegion(user.regionId) : undefined
+  const location = [user.district, region?.name].filter(Boolean).join(', ')
+  const liveListings = listings.filter((item) => item.status === 'active')
+  const inReview = listings.filter((item) => item.status === 'pending')
+  const openRequests = requests.filter((item) => ['pending', 'countered'].includes(item.status))
+  const activeOrders = orders.filter((item) => ['accepted', 'confirmed'].includes(item.status))
+  const completedOrders = orders.filter((item) => item.status === 'completed')
+  const completedValue = completedOrders.reduce((sum, item) => sum + item.total, 0)
 
-  const summaries = getAllCommoditySummaries('wholesale')
-  const maizeSummary = summaries.find((summary) => summary.commodity.id === 'maize')!
-  const tomatoSummary = summaries.find((summary) => summary.commodity.id === 'tomatoes')!
-  const maizeQuotes = getMarketQuotes('maize', 'wholesale', 'latest')
-  const bestMaize = maizeQuotes[0]
-
-  const opportunities = compareMarketReturns({
-    commodityId: 'maize',
-    priceType: 'wholesale',
-    period: 'latest',
-    marketIds: [],
-    quantity: 30,
-    farmRegionId: CURRENT_FARMER.regionId,
-  })
-  const bestNet = bestNetOpportunity(opportunities)!
-
-  const recentlyUpdated = [...summaries]
-    .sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime())
-    .slice(0, 5)
-
-  const latestRows = React.useMemo(() => {
-    const seen = new Set<string>()
-    const rows = []
-    for (const record of getRecentRecords(80)) {
-      if (record.status === 'rejected') continue
-      if (seen.has(record.commodityId)) continue
-      seen.add(record.commodityId)
-      rows.push(record)
-      if (rows.length === 6) break
-    }
-    return rows
-  }, [])
-
-  const highestPriceRows = ['maize', 'beans', 'tomatoes', 'onions', 'sesame'].map((id) => {
-    const quotes = getMarketQuotes(id, 'wholesale', 'latest')
-    return { summary: summaries.find((item) => item.commodity.id === id)!, quote: quotes[0] }
-  })
-
-  const favoriteSummaries = favoriteCommodities
-    .map((id) => summaries.find((summary) => summary.commodity.id === id))
-    .filter((summary): summary is (typeof summaries)[number] => Boolean(summary))
+  const cropIds = user.crops.length > 0 ? user.crops : ['maize', 'beans', 'tomatoes']
+  const cropSummaries = cropIds
+    .map((id) => getCommoditySummary(id, 'wholesale'))
+    .filter((summary): summary is NonNullable<typeof summary> => Boolean(summary))
     .slice(0, 4)
 
-  const activity = [
-    {
-      icon: Store,
-      tone: 'bg-brand-soft text-primary',
-      title: `${bestMaize.market.name} updated maize prices`,
-      detail: `${formatTZS(bestMaize.price)} per 90 kg bag · wholesale`,
-      time: bestMaize.observedAt,
-    },
-    {
-      icon: GitCompareArrows,
-      tone: 'bg-info-soft text-info',
-      title: 'You saved a market comparison',
-      detail: 'Maize · 30 bags from Iringa',
-      time: hoursAgo(20),
-    },
-    {
-      icon: tomatoSummary.changePct < 0 ? ArrowDownRight : ArrowUpRight,
-      tone: tomatoSummary.changePct < 0 ? 'bg-danger-soft text-destructive' : 'bg-positive-soft text-positive',
-      title:
-        tomatoSummary.changePct < 0
-          ? 'Tomatoes eased this week'
-          : 'Tomatoes moved higher this week',
-      detail: `${formatPct(tomatoSummary.changePct)} over 7 days · average across recorded markets`,
-      time: hoursAgo(9),
-    },
-    {
-      icon: ShieldCheck,
-      tone: 'bg-positive-soft text-positive',
-      title: 'Beans price reviewed at Mwanjelwa Market',
-      detail: 'Wholesale · 100 kg bag · market committee',
-      time: hoursAgo(26),
-    },
+  const stats = [
+    { label: 'Live listings', value: formatNumber(liveListings.length), hint: `${inReview.length} awaiting review`, href: '/farmer/listings', icon: Package },
+    { label: 'Open requests', value: formatNumber(openRequests.length), hint: 'Buyers waiting for your reply', href: '/farmer/requests', icon: HandCoins },
+    { label: 'Orders in progress', value: formatNumber(activeOrders.length), hint: 'Accepted or confirmed orders', href: '/farmer/orders', icon: Truck },
+    { label: 'Completed sales', value: formatTZS(completedValue, { compact: true }), hint: `${completedOrders.length} completed order${completedOrders.length === 1 ? '' : 's'}`, href: '/farmer/orders', icon: ChartLine },
   ]
 
   return (
-    <div className="flex flex-col gap-6">
+    <div>
       <PageHeader
-        eyebrow="Overview"
-        title={`Habari, ${CURRENT_FARMER.name.split(' ')[0]}`}
-        description={`Your market summary for ${formatDate(DEMO_NOW, 'long')}: latest recorded prices for the crops you follow in ${CURRENT_FARMER.district}, ${CURRENT_FARMER.regionId === 'iringa' ? 'Iringa' : CURRENT_FARMER.regionId}.`}
+        eyebrow="Farmer portal"
+        title={`Habari, ${user.name.split(' ')[0]}`}
+        description={`Buyer requests, orders and market prices for ${location || 'your area'} as of ${formatDate(new Date(), 'long')}.`}
         actions={
           <>
             <Link
-              href="/farmer/compare"
-              className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-border bg-card px-3.5 text-[13px] font-medium text-foreground transition-colors hover:bg-muted"
+              href="/farmer/listings/new"
+              className="inline-flex h-10 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
             >
-              <GitCompareArrows className="size-4" aria-hidden="true" />
-              Compare markets
+              <Plus className="size-4" aria-hidden="true" />
+              Create listing
             </Link>
             <Link
-              href="/farmer/calculator"
-              className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-primary px-3.5 text-[13px] font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+              href="/farmer/requests"
+              className="inline-flex h-10 items-center gap-2 rounded-xl border border-border bg-card px-4 text-sm font-medium text-foreground transition-colors hover:bg-muted"
             >
-              <Calculator className="size-4" aria-hidden="true" />
-              Calculate returns
+              <ClipboardList className="size-4" aria-hidden="true" />
+              Purchase requests
             </Link>
           </>
         }
       />
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard
-          label={`${maizeSummary.commodity.name} average price`}
-          value={formatTZS(maizeSummary.avg)}
-          hint={`per ${maizeSummary.commodity.unit} · wholesale`}
-          icon={Wheat}
-          trend={maizeSummary.changePct}
-          trendLabel="7-day change"
-        />
-        <StatCard
-          label="Highest recorded maize price"
-          value={formatTZS(bestMaize.price)}
-          hint={`${bestMaize.market.name} · ${bestMaize.regionName}`}
-          icon={TrendingUp}
-          tone="info"
-          trend={bestMaize.changePct}
-        />
-        <StatCard
-          label="Best estimated net · 30 bags"
-          value={formatTZS(bestNet.net, { compact: true })}
-          hint={`${bestNet.quote.market.name} from Iringa · after costs`}
-          icon={Wallet}
-          tone="neutral"
-          href="/farmer/calculator"
-        />
-        <StatCard
-          label="Unread alerts"
-          value={formatNumber(unread)}
-          hint="Price moves and market announcements"
-          icon={BellRing}
-          tone="warning"
-          href="/farmer/notifications"
-        />
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        {stats.map((stat) => (
+          <Link
+            key={stat.label}
+            href={stat.href}
+            className="rounded-2xl border border-border bg-card p-4 transition-colors hover:border-ring/50"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-[12.5px] font-medium text-muted-foreground">{stat.label}</p>
+              <span className="inline-flex size-8 items-center justify-center rounded-lg bg-brand-soft text-primary">
+                <stat.icon className="size-4" aria-hidden="true" />
+              </span>
+            </div>
+            <p className="mt-2 font-display text-3xl leading-none font-extrabold tracking-tight text-foreground tabular-nums">
+              {stat.value}
+            </p>
+            <p className="mt-1.5 text-[12px] leading-relaxed text-muted-foreground">{stat.hint}</p>
+          </Link>
+        ))}
       </div>
 
-      <Panel className="p-2">
-        <div className="grid gap-1 sm:grid-cols-2 lg:grid-cols-4">
-          {QUICK_ACTIONS.map((action) => (
-            <Link
-              key={action.href}
-              href={action.href}
-              className="group flex items-center gap-3 rounded-xl px-3 py-2.5 transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
-            >
-              <span className={cn('inline-flex size-9 shrink-0 items-center justify-center rounded-lg', action.tone)}>
-                <action.icon className="size-[18px]" aria-hidden="true" />
-              </span>
-              <span className="flex-1 text-[13.5px] font-medium text-foreground">{action.label}</span>
-              <ArrowRight
-                className="size-3.5 text-muted-foreground transition-transform group-hover:translate-x-0.5"
-                aria-hidden="true"
-              />
-            </Link>
-          ))}
-        </div>
-      </Panel>
-
-      <div className="grid gap-4 lg:grid-cols-12">
-        <div className="min-w-0 lg:col-span-8">
-          <PriceTrendCard />
-        </div>
-        <div className="min-w-0 lg:col-span-4">
-          <Panel className="flex h-full flex-col">
+      <div className="mt-6 grid gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="flex flex-col gap-5">
+          <Panel>
             <PanelHeader
-              icon={Activity}
-              title="Recently updated"
-              description="Commodities with the freshest price observations"
-            />
-            <PanelBody className="flex-1 pt-2">
-              <ul className="flex flex-col divide-y divide-border">
-                {recentlyUpdated.map((summary) => (
-                  <li key={summary.commodity.id}>
-                    <Link
-                      href={`/farmer/market-prices?commodity=${summary.commodity.id}`}
-                      className="group -mx-2 flex items-center gap-3 rounded-xl px-2 py-3 transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
-                    >
-                      <span className="relative size-11 shrink-0 overflow-hidden rounded-xl bg-muted">
-                        <Image
-                          src={summary.commodity.image}
-                          alt=""
-                          fill
-                          sizes="44px"
-                          className="object-cover"
-                        />
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[13.5px] font-semibold text-foreground">
-                          {summary.commodity.name}
-                        </span>
-                        <span className="mt-0.5 block truncate text-xs text-muted-foreground">
-                          Updated {formatTimeAgo(summary.updatedAt)} · {summary.marketCount} markets
-                        </span>
-                      </span>
-                      <span className="shrink-0 text-right">
-                        <span className="block font-display text-[13.5px] font-bold text-foreground tabular-nums">
-                          {formatTZS(summary.avg)}
-                        </span>
-                        <span className="mt-0.5 flex justify-end">
-                          <TrendBadge value={summary.changePct} />
-                        </span>
-                      </span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </PanelBody>
-            <PanelFooter>
-              <span className="text-xs text-muted-foreground">
-                Price observations last compiled {formatDate(DEMO_NOW, 'long')} at {formatTime(DEMO_NOW)} EAT.
-              </span>
-            </PanelFooter>
-          </Panel>
-        </div>
-      </div>
-
-      <div className="grid gap-4 lg:grid-cols-12">
-        <div className="min-w-0 lg:col-span-7">
-          <Panel className="flex h-full flex-col">
-            <PanelHeader
-              icon={Package}
-              title="Latest recorded prices"
-              description="Most recent observations across tracked markets"
+              title="Incoming purchase requests"
+              description="Respond quickly — buyers often approach several farmers at once."
+              icon={HandCoins}
               action={
-                <Link
-                  href="/farmer/market-prices"
-                  className="inline-flex h-8 items-center gap-1 rounded-lg border border-border bg-card px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-muted"
-                >
-                  View all
+                <Link href="/farmer/requests" className="inline-flex items-center gap-1 text-[13px] font-medium text-primary hover:underline">
+                  All requests
                   <ArrowRight className="size-3.5" aria-hidden="true" />
                 </Link>
               }
             />
-            <div className="mt-3 flex-1 overflow-x-auto border-t border-border">
-              <table className="w-full min-w-[620px] text-left text-sm">
-                <thead>
-                  <tr className="border-b border-border">
-                    <th scope="col" className="py-2.5 pr-3 pl-5 text-[11.5px] font-semibold tracking-wide text-muted-foreground uppercase">
-                      Commodity
-                    </th>
-                    <th scope="col" className="px-3 py-2.5 text-[11.5px] font-semibold tracking-wide text-muted-foreground uppercase">
-                      Market
-                    </th>
-                    <th scope="col" className="px-3 py-2.5 text-right text-[11.5px] font-semibold tracking-wide text-muted-foreground uppercase">
-                      Price
-                    </th>
-                    <th scope="col" className="px-3 py-2.5 text-[11.5px] font-semibold tracking-wide text-muted-foreground uppercase">
-                      Observed
-                    </th>
-                    <th scope="col" className="py-2.5 pr-5 pl-3 text-[11.5px] font-semibold tracking-wide text-muted-foreground uppercase">
-                      Status
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border">
-                  {latestRows.map((record) => (
-                    <tr key={record.id} className="transition-colors hover:bg-muted/40">
-                      <td className="py-3 pr-3 pl-5">
-                        <div className="flex items-center gap-2.5">
-                          <span className="relative size-8 shrink-0 overflow-hidden rounded-lg bg-muted">
-                            <Image
-                              src={record.commodity.image}
-                              alt=""
-                              fill
-                              sizes="32px"
-                              className="object-cover"
-                            />
+            <PanelBody>
+              {requests.length === 0 ? (
+                <div className="rounded-xl border border-dashed border-border bg-background px-4 py-8 text-center text-[13px] text-muted-foreground">
+                  No buyer requests yet. Create or relist produce so buyers can find you.
+                </div>
+              ) : (
+                <ul className="divide-y divide-border">
+                  {requests.slice(0, 4).map((request) => (
+                    <li key={request.id} className="flex flex-wrap items-center gap-3 py-3 first:pt-0 last:pb-0">
+                      <span className="relative size-11 shrink-0 overflow-hidden rounded-lg bg-muted">
+                        <Image src={request.listingImage} alt="" fill sizes="44px" className="object-cover" />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <p className="flex flex-wrap items-center gap-2">
+                          <span className="truncate text-[13.5px] font-semibold text-foreground">
+                            {request.buyerName} · {request.listingTitle}
                           </span>
-                          <div className="min-w-0">
-                            <p className="truncate text-[13px] font-semibold text-foreground">
-                              {record.commodity.name}
-                            </p>
-                            <p className="text-[11px] text-muted-foreground capitalize">
-                              {record.priceType}
-                            </p>
-                          </div>
-                        </div>
-                      </td>
-                      <td className="px-3 py-3">
-                        <p className="text-[13px] font-medium text-foreground">{record.market.name}</p>
-                        <p className="text-[11.5px] text-muted-foreground">{record.regionName}</p>
-                      </td>
-                      <td className="px-3 py-3 text-right">
-                        <p className="text-[13px] font-semibold text-foreground tabular-nums">
-                          {formatTZS(record.price)}
+                          <RequestStatus status={request.status} />
                         </p>
-                        <p className="text-[11px] text-muted-foreground">per {record.unit}</p>
-                      </td>
-                      <td className="px-3 py-3">
-                        <p className="text-[13px] text-foreground">{formatDate(record.observedAt)}</p>
-                        <p className="text-[11.5px] text-muted-foreground">
-                          {formatTimeAgo(record.observedAt)}
+                        <p className="mt-0.5 text-[12px] text-muted-foreground tabular-nums">
+                          {formatNumber(request.quantity)} {request.unit} at {formatTZS(request.offeredPrice)} per {request.unit}
                         </p>
-                      </td>
-                      <td className="py-3 pr-5 pl-3">
-                        <VerificationBadge status={record.status} />
-                      </td>
-                    </tr>
+                      </div>
+                      <span className="text-[12px] text-muted-foreground">{formatTimeAgo(request.createdAt, new Date())}</span>
+                    </li>
                   ))}
-                </tbody>
-              </table>
-            </div>
+                </ul>
+              )}
+            </PanelBody>
           </Panel>
-        </div>
-        <div className="min-w-0 lg:col-span-5">
-          <MarketMiniCompare />
-        </div>
-      </div>
 
-      <div className="grid gap-4 lg:grid-cols-12">
-        <div className="min-w-0 lg:col-span-4">
-          <Panel className="flex h-full flex-col">
+          <Panel>
             <PanelHeader
-              icon={Bookmark}
-              title="Saved commodities"
-              description="Quick access to the crops you follow"
+              title="Orders"
+              description="Confirm orders, mark them completed when produce is handed over."
+              icon={Truck}
               action={
-                <Link
-                  href="/farmer/favorites"
-                  className="text-xs font-medium text-primary underline-offset-4 hover:underline"
-                >
-                  Manage
+                <Link href="/farmer/orders" className="inline-flex items-center gap-1 text-[13px] font-medium text-primary hover:underline">
+                  All orders
+                  <ArrowRight className="size-3.5" aria-hidden="true" />
                 </Link>
               }
             />
-            <PanelBody className="flex-1 pt-2">
-              {favoriteSummaries.length === 0 ? (
-                <EmptyState
-                  icon={Bookmark}
-                  title="No saved commodities yet"
-                  description="Save a crop from the market prices page to see it here."
-                  className="py-8"
-                  action={
-                    <Link
-                      href="/farmer/market-prices"
-                      className="inline-flex h-9 items-center rounded-xl bg-primary px-3.5 text-[13px] font-medium text-primary-foreground"
-                    >
-                      Browse commodities
-                    </Link>
-                  }
-                />
+            <PanelBody>
+              {orders.length === 0 ? (
+                <div className="rounded-xl border border-dashed border-border bg-background px-4 py-8 text-center text-[13px] text-muted-foreground">
+                  Orders appear here automatically when you accept a buyer request or a buyer accepts your counter-offer.
+                </div>
               ) : (
-                <ul className="flex flex-col divide-y divide-border">
-                  {favoriteSummaries.map((summary) => (
-                    <li key={summary.commodity.id}>
+                <ul className="divide-y divide-border">
+                  {orders.slice(0, 3).map((order) => (
+                    <li key={order.id} className="flex flex-wrap items-center gap-3 py-3 first:pt-0 last:pb-0">
+                      <div className="min-w-0 flex-1">
+                        <p className="flex flex-wrap items-center gap-2">
+                          <span className="truncate text-[13.5px] font-semibold text-foreground">{order.listingTitle}</span>
+                          <OrderStatus status={order.status} />
+                        </p>
+                        <p className="mt-0.5 text-[12px] text-muted-foreground">
+                          <span className="font-mono">{order.reference}</span> · {order.buyerName} · {formatTZS(order.total)}
+                        </p>
+                      </div>
+                      <span className="text-[12px] text-muted-foreground">{formatDate(order.createdAt)}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </PanelBody>
+          </Panel>
+
+          <Panel>
+            <PanelHeader
+              title="Your listings"
+              description="Keep prices and available quantities up to date."
+              icon={Package}
+              action={
+                <Link href="/farmer/listings" className="inline-flex items-center gap-1 text-[13px] font-medium text-primary hover:underline">
+                  Manage listings
+                  <ArrowRight className="size-3.5" aria-hidden="true" />
+                </Link>
+              }
+            />
+            <PanelBody>
+              {listings.length === 0 ? (
+                <div className="rounded-xl border border-dashed border-border bg-background px-4 py-8 text-center text-[13px] text-muted-foreground">
+                  You have not created any listings yet.{' '}
+                  <Link href="/farmer/listings/new" className="font-medium text-primary hover:underline">
+                    List your first harvest
+                  </Link>
+                </div>
+              ) : (
+                <ul className="divide-y divide-border">
+                  {listings.slice(0, 4).map((item) => (
+                    <li key={item.id} className="flex flex-wrap items-center gap-3 py-3 first:pt-0 last:pb-0">
+                      <span className="relative size-11 shrink-0 overflow-hidden rounded-lg bg-muted">
+                        <Image src={item.coverImage} alt="" fill sizes="44px" className="object-cover" />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <p className="flex flex-wrap items-center gap-2">
+                          <span className="truncate text-[13.5px] font-semibold text-foreground">{item.title}</span>
+                          <ListingStatus status={item.status} />
+                        </p>
+                        <p className="mt-0.5 text-[12px] text-muted-foreground tabular-nums">
+                          {formatTZS(item.pricePerUnit)} / {item.unit} · {formatNumber(item.quantity)} {item.unit} available
+                        </p>
+                      </div>
                       <Link
-                        href={`/farmer/market-prices?commodity=${summary.commodity.id}`}
-                        className="group -mx-2 flex items-center gap-3 rounded-xl px-2 py-3 transition-colors hover:bg-muted"
+                        href={`/farmer/listings/${item.id}/edit`}
+                        className="text-[12.5px] font-medium text-primary hover:underline"
                       >
-                        <span className="relative size-10 shrink-0 overflow-hidden rounded-xl bg-muted">
-                          <Image
-                            src={summary.commodity.image}
-                            alt=""
-                            fill
-                            sizes="40px"
-                            className="object-cover"
-                          />
-                        </span>
-                        <span className="min-w-0 flex-1">
-                          <span className="block text-[13.5px] font-semibold text-foreground">
-                            {summary.commodity.name}
-                          </span>
-                          <span className="block text-xs text-muted-foreground tabular-nums">
-                            {formatTZS(summary.avg)} / {summary.commodity.unit}
-                          </span>
-                        </span>
-                        <TrendBadge value={summary.changePct} />
+                        Edit
                       </Link>
                     </li>
                   ))}
@@ -457,87 +232,65 @@ export default function FarmerDashboardPage() {
           </Panel>
         </div>
 
-        <div className="min-w-0 lg:col-span-4">
-          <Panel className="flex h-full flex-col">
-            <PanelHeader
-              icon={TrendingUp}
-              title="Highest available prices"
-              description="Best recorded wholesale quote per commodity"
-            />
-            <PanelBody className="flex-1 pt-2">
-              <ul className="flex flex-col divide-y divide-border">
-                {highestPriceRows.map(({ summary, quote }) => (
-                  <li key={summary.commodity.id} className="flex items-center gap-3 py-3 first:pt-1">
-                    <span className="relative size-10 shrink-0 overflow-hidden rounded-xl bg-muted">
-                      <Image
-                        src={summary.commodity.image}
-                        alt=""
-                        fill
-                        sizes="40px"
-                        className="object-cover"
-                      />
+        <div className="flex flex-col gap-5">
+          <Panel>
+            <PanelHeader title="Market prices for your crops" description="Latest wholesale averages." icon={ChartLine} />
+            <PanelBody className="flex flex-col gap-3">
+              {cropSummaries.map((summary) => (
+                <Link
+                  key={summary.commodity.id}
+                  href={`/farmer/price-history?commodity=${summary.commodity.id}`}
+                  className="flex items-center gap-3 rounded-xl border border-border bg-background p-3 transition-colors hover:border-ring/50"
+                >
+                  <span className="relative size-10 shrink-0 overflow-hidden rounded-lg bg-muted">
+                    <Image src={summary.commodity.image} alt="" fill sizes="40px" className="object-cover" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[13px] font-semibold text-foreground">{summary.commodity.name}</span>
+                    <span className="block text-[12px] text-muted-foreground tabular-nums">
+                      {formatTZS(summary.avg)} / {summary.commodity.unit} · best at {summary.maxMarket.name}
                     </span>
-                    <div className="min-w-0 flex-1">
-                      <p className="text-[13.5px] font-semibold text-foreground">
-                        {summary.commodity.name}
-                      </p>
-                      <p className="truncate text-xs text-muted-foreground">
-                        {quote.market.name} · per {summary.commodity.unit}
-                      </p>
-                    </div>
-                    <div className="shrink-0 text-right">
-                      <p className="font-display text-[13.5px] font-bold text-foreground tabular-nums">
-                        {formatTZS(quote.price)}
-                      </p>
-                      <p className="text-[11px] text-muted-foreground tabular-nums">
-                        avg {formatTZS(summary.avg, { compact: true })}
-                      </p>
-                    </div>
-                  </li>
-                ))}
-              </ul>
+                  </span>
+                  <TrendBadge value={summary.changePct} label="7 day change" />
+                </Link>
+              ))}
+              <Link href="/farmer/compare" className="inline-flex items-center gap-1.5 text-[13px] font-medium text-primary hover:underline">
+                Compare net returns across markets
+                <ArrowRight className="size-3.5" aria-hidden="true" />
+              </Link>
             </PanelBody>
           </Panel>
-        </div>
 
-        <div className="min-w-0 lg:col-span-4">
-          <Panel className="flex h-full flex-col">
-            <PanelHeader
-              icon={History}
-              title="Recent activity"
-              description="Your latest updates and alerts"
-            />
-            <PanelBody className="flex-1">
-              <ol className="flex flex-col gap-4">
-                {activity.map((item, index) => (
-                  <li key={index} className="flex gap-3">
-                    <span className={cn('inline-flex size-8 shrink-0 items-center justify-center rounded-lg', item.tone)}>
-                      <item.icon className="size-4" aria-hidden="true" />
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <p className="text-[13px] leading-snug font-medium text-foreground">
-                        {item.title}
-                      </p>
-                      <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
-                        {item.detail}
-                      </p>
-                    </div>
-                    <span className="shrink-0 pt-0.5 text-[11px] whitespace-nowrap text-muted-foreground">
-                      {formatTimeAgo(item.time)}
-                    </span>
-                  </li>
-                ))}
-              </ol>
+          <Panel>
+            <PanelHeader title="Your seller account" />
+            <PanelBody className="flex flex-col gap-3 text-[13px]">
+              <p className="flex items-center gap-2 text-muted-foreground">
+                <MapPin className="size-4 shrink-0" aria-hidden="true" />
+                {location || 'Location not set'}
+              </p>
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge tone="brand">Farmer</Badge>
+                {user.verified ? (
+                  <Badge tone="success" icon={BadgeCheck}>
+                    Verified farmer
+                  </Badge>
+                ) : (
+                  <Badge tone="warning">Verification pending</Badge>
+                )}
+              </div>
+              <p className="text-[12.5px] leading-relaxed text-muted-foreground">
+                {user.verified
+                  ? 'Your verified badge is shown on every live listing to build buyer confidence.'
+                  : 'An administrator reviews farm details before adding the verified badge to your listings.'}
+              </p>
+              <Link href="/farmer/profile" className="inline-flex items-center gap-1.5 text-[13px] font-medium text-primary hover:underline">
+                Update profile
+                <ArrowRight className="size-3.5" aria-hidden="true" />
+              </Link>
             </PanelBody>
-            <PanelFooter>
-              <span className="text-xs text-muted-foreground">
-                Signed in as {CURRENT_FARMER.name} · {initials(CURRENT_FARMER.name)}
-              </span>
-            </PanelFooter>
           </Panel>
         </div>
       </div>
-
     </div>
   )
 }
