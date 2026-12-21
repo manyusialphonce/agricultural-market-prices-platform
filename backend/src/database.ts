@@ -9,7 +9,8 @@ function databaseSslConfig() {
     return false;
   }
   if (mode !== "verify-full") throw new Error("DATABASE_SSL must be either verify-full or disable.");
-  return { rejectUnauthorized: true };
+  const ca = process.env.DATABASE_CA_CERT;
+  return { rejectUnauthorized: true, ...(ca ? { ca } : {}) };
 }
 
 export function getDatabasePool(): Pool {
@@ -21,10 +22,22 @@ export function getDatabasePool(): Pool {
   if (parsed.protocol !== "postgres:" && parsed.protocol !== "postgresql:") {
     throw new Error("DATABASE_URL must use the postgres or postgresql protocol.");
   }
+
+  // Connection-string SSL flags can override node-postgres' explicit TLS
+  // object. Strip them so the verified TLS policy below remains authoritative.
+  for (const key of ["sslmode", "ssl", "sslcert", "sslkey", "sslrootcert", "sslpassword"]) {
+    parsed.searchParams.delete(key);
+  }
+
+  const max = Number(process.env.DATABASE_POOL_MAX ?? 10);
+  if (!Number.isInteger(max) || max < 1 || max > 50) {
+    throw new Error("DATABASE_POOL_MAX must be an integer between 1 and 50.");
+  }
+
   pool = new Pool({
-    connectionString,
+    connectionString: parsed.toString(),
     ssl: databaseSslConfig(),
-    max: Number(process.env.DATABASE_POOL_MAX ?? 10),
+    max,
     connectionTimeoutMillis: 5_000,
     idleTimeoutMillis: 30_000,
     application_name: "agricultural-market-prices-api",
