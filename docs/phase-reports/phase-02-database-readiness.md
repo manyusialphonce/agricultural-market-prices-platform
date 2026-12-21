@@ -40,11 +40,15 @@ The GitHub Actions workflow is configured to:
 - No transactional email provider has been configured.
 - Farmer, buyer and administrator end-to-end auth journeys have not been revalidated in this increment.
 
+## Neon deployment configuration
+
+The database provider is confirmed as Neon. API runtime should use the pooled connection URL (hostname contains `-pooler`); schema migrations should use a separate direct connection URL (hostname without `-pooler`). Both remain server-only secrets. The backend TLS policy verifies certificates and hostnames by default. Do not share credentials in chat, commits, or pull-request comments.
+
 ## Required deployment decision before schema/auth cutover
 
 The repository does not establish which PostgreSQL provider backs the deployed application, whether its database contains production records, or which CA/TLS policy the provider requires. Before the next migration step, confirm:
 
-- PostgreSQL provider and deployment environment (preview/staging/production).
+- Neon project/branch and deployment environment (preview/staging/production); confirm whether preview and production use separate Neon branches.
 - Whether existing users, sessions, listings, requests, orders or other records must be preserved (assume yes until explicitly confirmed otherwise).
 - Provider TLS requirements and CA chain; supply its CA through server-only `DATABASE_CA_CERT` if required.
 - Which frontend and API origins will be used in production.
