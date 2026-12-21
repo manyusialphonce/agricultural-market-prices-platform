@@ -21,6 +21,20 @@ jobs:
     name: Install and validate workspace
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: agri_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d agri_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
 
     steps:
       - name: Checkout repository
@@ -48,9 +62,13 @@ jobs:
       - name: Build backend
         run: pnpm --filter @agri/backend build
 
+      - name: Verify production rejects disabled database TLS
+        run: |
+          NODE_ENV=production DATABASE_URL=postgresql://postgres:postgres@localhost:5432/agri_test DATABASE_SSL=disable node --input-type=module -e "import('./backend/dist/database.js').then(({ getDatabasePool }) => { try { getDatabasePool(); process.exit(1); } catch (error) { if (!String(error).includes('not allowed in production')) throw error; } })"
+
       - name: Smoke test backend health and CORS
         run: |
-          PORT=4000 FRONTEND_ORIGIN=http://localhost:3000 node backend/dist/server.js > /tmp/agri-api.log 2>&1 &
+          PORT=4000 FRONTEND_ORIGIN=http://localhost:3000 DATABASE_URL=postgresql://postgres:postgres@localhost:5432/agri_test DATABASE_SSL=disable node backend/dist/server.js > /tmp/agri-api.log 2>&1 &
           API_PID=$!
           trap 'kill "$API_PID" 2>/dev/null || true' EXIT
 

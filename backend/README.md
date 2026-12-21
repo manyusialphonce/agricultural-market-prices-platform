@@ -43,3 +43,19 @@ The existing Next.js application still contains legacy Server Actions, Better Au
 4. Run `pnpm dev:backend`.
 
 See [Target Architecture](../docs/architecture/target-architecture.md) and [Frontend–Backend Integration Guide](../docs/api-integration.md).
+
+
+## PostgreSQL readiness
+
+The API reads its server-only `DATABASE_URL` and defaults to verified TLS. Set
+`DATABASE_SSL=disable` only for local development or isolated CI; the backend
+rejects that setting when `NODE_ENV=production`.
+
+- `GET /api/v1/health` reports process liveness.
+- `GET /api/v1/health/ready` performs a real PostgreSQL `SELECT 1` check and
+  returns HTTP 503 if the database is not configured or unavailable.
+
+The frontend's legacy Better Auth/Drizzle integration remains authoritative
+until a schema-preserving migration and backend authentication parity are
+implemented and verified. Do not run the legacy schema bootstrap or demo seed
+against a production database.
