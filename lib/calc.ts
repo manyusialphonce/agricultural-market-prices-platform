@@ -8,7 +8,7 @@ import {
   type PriceType,
 } from './data'
 
-/** Default demo assumption: TZS 18 per km to move 100 kg of produce. */
+/** Default transport assumption: TZS 18 per km to move 100 kg of produce. */
 export const DEFAULT_TRANSPORT_RATE = 18
 
 export type LatLng = { lat: number; lng: number }
@@ -25,7 +25,7 @@ export function haversineKm(a: LatLng, b: LatLng) {
 }
 
 export function roadDistanceKm(a: LatLng, b: LatLng) {
-  // Straight-line distance scaled to approximate road distance in the prototype.
+  // Straight-line distance scaled to approximate road distance.
   return Math.round(haversineKm(a, b) * 1.25)
 }
 

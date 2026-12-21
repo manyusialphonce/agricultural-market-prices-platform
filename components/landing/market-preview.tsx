@@ -12,7 +12,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
-import { ArrowRight, ArrowUpRight, MapPin, ShieldCheck } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, BadgeCheck, MapPin } from 'lucide-react'
 import { getMarketQuotes } from '@/lib/data'
 import { formatTZS } from '@/lib/format'
 import { cn } from '@/lib/utils'
@@ -68,7 +68,7 @@ export function MarketPreview() {
           <div className="grid gap-8 p-6 sm:p-9 lg:grid-cols-12 lg:gap-10 lg:p-12">
             <div className="lg:col-span-7">
               <p className="text-xs font-semibold tracking-[0.14em] text-emerald-400 uppercase">
-                Market intelligence preview
+                Market intelligence
               </p>
               <div className="mt-3 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                 <div>
@@ -146,8 +146,8 @@ export function MarketPreview() {
                   </BarChart>
                 </ResponsiveContainer>
               </div>
-              <p className="mt-3 text-[11.5px] text-slate-500">
-                Latest verified wholesale price per unit · sample demo data
+              <p className="mt-3 text-[11.5px] text-slate-400">
+                Latest recorded wholesale price per unit · values in TZS
               </p>
             </div>
 
@@ -158,8 +158,8 @@ export function MarketPreview() {
                     {TABS.find((item) => item.id === tab)?.label} · highest paying markets
                   </span>
                   <span className="inline-flex items-center gap-1 rounded-full bg-emerald-400/10 px-2 py-0.5 text-[11px] font-medium text-emerald-300">
-                    <ShieldCheck className="size-3.5" aria-hidden="true" />
-                    Verified
+                    <BadgeCheck className="size-3.5" aria-hidden="true" />
+                    Reviewed
                   </span>
                 </div>
 
@@ -206,7 +206,7 @@ export function MarketPreview() {
                 <div className="mt-auto pt-5">
                   {top && (
                     <p className="mb-4 text-xs leading-relaxed text-slate-400">
-                      Highest price today:{' '}
+                      Highest recorded price:{' '}
                       <span className="font-medium text-white">{top.market.name}</span> at{' '}
                       <span className="font-medium text-white tabular-nums">
                         {formatTZS(top.price)}

@@ -5,42 +5,61 @@ import {
   BadgeCheck,
   BellRing,
   Calculator,
+  FileDown,
   GitCompareArrows,
   HandCoins,
   Search,
+  Store,
   TrendingUp,
 } from 'lucide-react'
-import { Panel } from '@/components/shared/panel'
 import { TrendBadge } from '@/components/shared/status-badge'
 import { buttonVariants } from '@/components/ui/button'
 import type { CommoditySummary } from '@/lib/data'
 import { formatTZS } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
-export function StatsBand() {
-  const stats = [
-    { value: '12', label: 'Markets in the demo dataset' },
-    { value: '8', label: 'Commodities tracked' },
-    { value: '180', label: 'Days of price history' },
-    { value: '16', label: 'Regions with farmer profiles' },
-  ]
+const CAPABILITIES = [
+  {
+    icon: Store,
+    title: 'Wholesale & retail prices',
+    description: 'Both price types recorded separately in TZS for every commodity.',
+  },
+  {
+    icon: GitCompareArrows,
+    title: 'Market-by-market comparison',
+    description: 'Line up markets side by side to see where the price advantage sits.',
+  },
+  {
+    icon: Calculator,
+    title: 'Net-return estimates',
+    description: 'Deduct transport, handling and levies before choosing a buyer.',
+  },
+  {
+    icon: FileDown,
+    title: 'Exportable price records',
+    description: 'Download filtered price data as CSV for reporting and planning.',
+  },
+]
 
+export function CapabilitiesBand() {
   return (
-    <section aria-label="Platform statistics" className="pb-4">
+    <section aria-label="Platform capabilities" className="pb-4">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <Panel className="grid grid-cols-2 divide-border overflow-hidden lg:grid-cols-4 lg:divide-x">
-          {stats.map((stat) => (
-            <div key={stat.label} className="px-5 py-5 sm:px-7">
-              <p className="font-display text-[32px] leading-none font-extrabold tracking-tight text-foreground tabular-nums">
-                {stat.value}
+        <div className="grid grid-cols-1 gap-px overflow-hidden rounded-2xl border border-border bg-border sm:grid-cols-2 lg:grid-cols-4">
+          {CAPABILITIES.map((capability) => (
+            <div key={capability.title} className="bg-card px-5 py-5 sm:px-7">
+              <span className="inline-flex size-9 items-center justify-center rounded-xl bg-brand-soft text-primary">
+                <capability.icon className="size-[18px]" aria-hidden="true" />
+              </span>
+              <p className="mt-3 text-sm font-semibold text-foreground text-balance">
+                {capability.title}
               </p>
-              <p className="mt-2 text-[13px] leading-snug text-muted-foreground">{stat.label}</p>
+              <p className="mt-1 text-[12.5px] leading-relaxed text-muted-foreground">
+                {capability.description}
+              </p>
             </div>
           ))}
-        </Panel>
-        <p className="mt-2.5 px-1 text-[11.5px] text-muted-foreground">
-          Figures describe the illustrative demo dataset included in this prototype.
-        </p>
+        </div>
       </div>
     </section>
   )
@@ -49,9 +68,9 @@ export function StatsBand() {
 const STEPS = [
   {
     icon: Search,
-    title: 'Check today’s prices',
+    title: 'Check the latest prices',
     description:
-      'Search any commodity and see the latest wholesale and retail price in each market, with the observation time and verification status.',
+      'Search any commodity and see the latest wholesale and retail price in each market, with the observation date and review status.',
   },
   {
     icon: GitCompareArrows,
@@ -123,11 +142,11 @@ export function FeaturedCommodities({ summaries }: { summaries: CommoditySummary
               Featured commodities
             </p>
             <h2 className="mt-3 font-display text-3xl leading-tight font-extrabold tracking-tight text-foreground text-balance sm:text-4xl">
-              Eight crops, priced across markets
+              Tanzanian crops, priced across markets
             </h2>
             <p className="mt-3 text-[15px] leading-relaxed text-muted-foreground text-pretty">
-              National average wholesale prices from the demo dataset, with the 7-day movement for
-              each commodity.
+              Average wholesale prices across recorded markets, with the 7-day movement for each
+              commodity.
             </p>
           </div>
           <Link
@@ -188,7 +207,7 @@ const BENEFITS = [
     icon: BadgeCheck,
     title: 'Transparent price records',
     description:
-      'Every price shows when it was observed, which market reported it and whether it has been verified.',
+      'Every price shows when it was observed, which market reported it and its current review status.',
   },
   {
     icon: GitCompareArrows,
@@ -198,7 +217,7 @@ const BENEFITS = [
   },
   {
     icon: TrendingUp,
-    title: 'Trends, not just today',
+    title: 'Trends over time',
     description:
       'Daily, weekly and monthly price history helps you decide whether to sell now or wait for a better window.',
   },

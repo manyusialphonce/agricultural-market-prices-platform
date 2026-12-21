@@ -14,7 +14,6 @@ import {
   SearchX,
 } from 'lucide-react'
 import {
-  DemoNotice,
   EmptyState,
   PageHeader,
   StatCard,
@@ -155,7 +154,7 @@ export default function AdminCommoditiesPage() {
     }
     const objectUrl = URL.createObjectURL(file)
     updateForm('image', objectUrl)
-    toast.success('Image attached for this demo session')
+    toast.success('Image attached')
   }
 
   function saveCommodity(event: React.FormEvent<HTMLFormElement>) {
@@ -191,7 +190,7 @@ export default function AdminCommoditiesPage() {
             : item
         )
       )
-      toast.success(`${form.name.trim()} updated (demo session only)`)
+      toast.success(`${form.name.trim()} updated`)
     } else {
       const newItem: ManagedCommodity = {
         id: `${form.name.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${Date.now()}`,
@@ -201,7 +200,7 @@ export default function AdminCommoditiesPage() {
         unit: form.unit.trim(),
         unitKg,
         basePrice,
-        description: form.description.trim() || 'Added in the demo admin portal.',
+        description: form.description.trim() || 'Added to the commodity catalogue.',
         image: form.image,
         recentDrift: 0,
         volatility: 0.03,
@@ -211,7 +210,7 @@ export default function AdminCommoditiesPage() {
         imageUpdatedAt: new Date().toISOString(),
       }
       setItems((prev) => [newItem, ...prev])
-      toast.success(`${newItem.name} added to the demo catalogue`)
+      toast.success(`${newItem.name} added to the catalogue`)
     }
     setDialogOpen(false)
   }
@@ -220,11 +219,7 @@ export default function AdminCommoditiesPage() {
     setItems((prev) =>
       prev.map((entry) => (entry.id === item.id ? { ...entry, active: !entry.active } : entry))
     )
-    toast(
-      item.active
-        ? `${item.name} deactivated — hidden from farmer price pages (demo)`
-        : `${item.name} activated (demo)`
-    )
+    toast(item.active ? `${item.name} marked as inactive` : `${item.name} marked as active`)
   }
 
   const suggestedUnits = Array.from(new Set([...UNIT_SUGGESTIONS, ...items.map((item) => item.unit)]))
@@ -247,13 +242,8 @@ export default function AdminCommoditiesPage() {
         }
       />
 
-      <DemoNotice>
-        Catalogue changes are kept in memory for this demo session only. New commodities are not
-        connected to the generated price dataset.
-      </DemoNotice>
-
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Total commodities" value={formatNumber(items.length)} hint="In the demo catalogue" icon={Package} tone="brand" />
+        <StatCard label="Total commodities" value={formatNumber(items.length)} hint="In the catalogue" icon={Package} tone="brand" />
         <StatCard label="Active commodities" value={formatNumber(activeCount)} hint={`${items.length - activeCount} deactivated`} icon={Package} tone="info" />
         <StatCard label="Categories in use" value={formatNumber(categoriesUsed)} hint={`of ${COMMODITY_CATEGORIES.length} configured categories`} icon={Package} tone="neutral" />
         <StatCard label="Measurement units" value={formatNumber(unitsUsed)} hint="Distinct selling units" icon={Scale} tone="warning" />
@@ -490,8 +480,8 @@ export default function AdminCommoditiesPage() {
             </DialogTitle>
             <DialogDescription>
               {editingItem
-                ? 'Update the commodity information, measurement unit and visibility in the demo catalogue.'
-                : 'Create a new commodity in the demo catalogue. It will not have historical price records.'}
+                ? 'Update the commodity information, measurement unit and visibility in the catalogue.'
+                : 'Create a new commodity in the catalogue. It will start with no price records.'}
             </DialogDescription>
           </DialogHeader>
 
@@ -656,8 +646,7 @@ export default function AdminCommoditiesPage() {
                     className="sr-only"
                   />
                   <p className="mt-1.5 text-[11.5px] leading-relaxed text-muted-foreground">
-                    Preview only — uploads are kept in your browser for this session and not sent
-                    to a server.
+                    Choose a clear photo — it appears on commodity cards and tables.
                   </p>
                 </div>
               </div>
@@ -669,7 +658,7 @@ export default function AdminCommoditiesPage() {
                   Active on the platform
                 </span>
                 <span className="block text-xs text-muted-foreground">
-                  Inactive commodities are hidden from farmer-facing pages.
+                  Switch off to mark a commodity as inactive in the catalogue.
                 </span>
               </span>
               <Switch

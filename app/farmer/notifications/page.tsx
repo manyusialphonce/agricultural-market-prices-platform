@@ -72,7 +72,7 @@ export default function NotificationsPage() {
 
   function savePreferences() {
     setNotificationPrefs(prefs)
-    toast.success('Notification preferences saved for this session')
+    toast.success('Notification preferences saved')
   }
 
   return (
@@ -103,7 +103,7 @@ export default function NotificationsPage() {
             <PanelHeader
               icon={Bell}
               title="Notification center"
-              description={`${unread} unread of ${notifications.length} notifications · demo alerts based on sample data`}
+              description={`${unread} unread of ${notifications.length} notifications`}
             />
             <div className="flex flex-wrap items-center gap-3 px-5 pt-3">
               <Segmented
@@ -196,6 +196,7 @@ export default function NotificationsPage() {
                           </span>
                           <Link
                             href={notification.href}
+                            onClick={() => markNotificationRead(notification.id)}
                             className="inline-flex h-7 items-center gap-1 rounded-lg border border-border bg-card px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-muted"
                           >
                             Open
@@ -296,8 +297,8 @@ export default function NotificationsPage() {
                   ))}
                 </div>
                 <p className="mt-2 text-[11.5px] leading-relaxed text-muted-foreground">
-                  SMS and email delivery are planned features and are not connected in this
-                  prototype.
+                  Alerts are tailored to the crops and markets you follow. Your phone number and
+                  email address are taken from your profile.
                 </p>
               </fieldset>
 

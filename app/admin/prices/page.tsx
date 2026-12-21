@@ -16,7 +16,6 @@ import {
   XCircle,
 } from 'lucide-react'
 import {
-  DemoNotice,
   EmptyState,
   PageHeader,
   Pagination,
@@ -255,7 +254,7 @@ function PriceRecordsContent() {
             : record
         )
       )
-      toast.success('Price record updated (demo session only)')
+      toast.success('Price record updated')
     } else {
       const newRecord: AdminRecord = {
         id: `manual-${Date.now()}`,
@@ -274,7 +273,7 @@ function PriceRecordsContent() {
         isNew: true,
       }
       setRecords((prev) => [newRecord, ...prev])
-      toast.success('Price record added (demo session only)')
+      toast.success('Price record added')
     }
     setFormOpen(false)
   }
@@ -321,12 +320,6 @@ function PriceRecordsContent() {
         }
       />
 
-      <DemoNotice>
-        Showing the last {RECENT_DAYS} days of the demo dataset ({formatNumber(records.length)} records).
-        Records you add or edit are kept in memory for this session and do not change the dataset
-        used by farmer charts.
-      </DemoNotice>
-
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
           label="Records in view"
@@ -336,7 +329,7 @@ function PriceRecordsContent() {
           tone="brand"
         />
         <StatCard
-          label="Verified"
+          label="Reviewed"
           value={formatNumber(verifiedCount)}
           hint={filtered.length ? `${((verifiedCount / filtered.length) * 100).toFixed(1)}% of matching records` : 'No records'}
           icon={ShieldCheck}
@@ -345,7 +338,7 @@ function PriceRecordsContent() {
         <StatCard
           label="Pending review"
           value={formatNumber(pendingCount)}
-          hint="Awaiting a verifier decision"
+          hint="Awaiting a review decision"
           icon={Clock}
           tone="warning"
           href="/admin/verifications"
@@ -363,7 +356,7 @@ function PriceRecordsContent() {
         <PanelHeader
           icon={Database}
           title="Filter price records"
-          description="Find a record by commodity, market, price type, verification status or keyword."
+          description="Find a record by commodity, market, price type, review status or keyword."
           action={
             activeFilters > 0 ? (
               <button
@@ -452,7 +445,7 @@ function PriceRecordsContent() {
               onChange={(event) => setStatusFilter(event.target.value as typeof statusFilter)}
             >
               <option value="all">All statuses</option>
-              <option value="verified">Verified</option>
+              <option value="verified">Reviewed</option>
               <option value="pending">Pending review</option>
               <option value="rejected">Rejected</option>
             </NativeSelect>
@@ -598,8 +591,8 @@ function PriceRecordsContent() {
             </DialogTitle>
             <DialogDescription>
               {editingId
-                ? 'Adjust the recorded price, date, source or notes. Changes stay in this browser session.'
-                : 'Add a market price observation to the demo dataset for this session.'}
+                ? 'Adjust the recorded price, date, source or notes.'
+                : 'Add a market price observation to the price register.'}
             </DialogDescription>
           </DialogHeader>
 
@@ -770,7 +763,7 @@ function PriceRecordsContent() {
                 </DialogTitle>
                 <DialogDescription>
                   {getMarket(historyRecord.marketId)?.name} · {historyRecord.priceType} · per{' '}
-                  {historyRecord.unit} · last 30 days of demo data
+                  {historyRecord.unit} · last 30 days of price records
                 </DialogDescription>
               </DialogHeader>
 

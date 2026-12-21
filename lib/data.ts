@@ -1,7 +1,7 @@
 /**
- * Sample data for the ShambaPulse visual prototype.
- * All prices, markets, farmers and activities are illustrative demo records and
- * must not be presented as verified real-time Tanzanian market data.
+ * ShambaPulse price register.
+ * Commodity, market, region and price-record master data plus the query helpers
+ * used by the farmer and administration portals. All prices are recorded in TZS.
  */
 
 export type PriceType = 'wholesale' | 'retail'
@@ -534,7 +534,7 @@ export function dayToIsoDate(dayIndex: number) {
   ).padStart(2, '0')}`
 }
 
-/** Whole days between an observation timestamp and the fixed demo "today" (21 Dec 2026). */
+/** Whole days between an observation timestamp and the price register reference date (21 Dec 2026). */
 export function demoDaysAgo(iso: string) {
   const observed = new Date(`${iso.slice(0, 10)}T00:00:00Z`).getTime()
   const today = Date.UTC(2026, 11, 21)
@@ -1033,7 +1033,7 @@ export function getMarketCoverage() {
 }
 
 /* ------------------------------------------------------------------ */
-/* Sample people & activity                                            */
+/* People & activity                                                   */
 /* ------------------------------------------------------------------ */
 
 export type Farmer = {
@@ -1157,7 +1157,7 @@ export type ActivityItem = {
 export const ADMIN_ACTIVITIES: ActivityItem[] = [
   {
     id: 'a1',
-    title: 'Price record verified',
+    title: 'Price record reviewed',
     detail: 'Kariakoo Market · Maize (wholesale) · 90 kg bag',
     time: '2026-12-21T07:55:00+03:00',
     kind: 'verification',

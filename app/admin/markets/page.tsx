@@ -14,7 +14,6 @@ import {
   Store,
 } from 'lucide-react'
 import {
-  DemoNotice,
   EmptyState,
   PageHeader,
   StatCard,
@@ -222,7 +221,7 @@ export default function AdminMarketsPage() {
             : market
         )
       )
-      toast.success(`${form.name.trim()} updated (demo session only)`)
+      toast.success(`${form.name.trim()} updated`)
     } else {
       const newMarket: ManagedMarket = {
         id: `${form.name.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${Date.now()}`,
@@ -235,12 +234,12 @@ export default function AdminMarketsPage() {
         handlingFee: fee,
         lat,
         lng,
-        description: form.description.trim() || 'Added in the demo admin portal.',
+        description: form.description.trim() || 'Added to the market register.',
         commodities: form.commodities,
         isNew: true,
       }
       setMarkets((prev) => [newMarket, ...prev])
-      toast.success(`${newMarket.name} added to the demo market network`)
+      toast.success(`${newMarket.name} added to the market register`)
     }
     setDialogOpen(false)
   }
@@ -252,8 +251,8 @@ export default function AdminMarketsPage() {
     )
     toast(
       nextStatus === 'active'
-        ? `${market.name} is now active (demo)`
-        : `${market.name} has been marked inactive (demo)`
+        ? `${market.name} is now active`
+        : `${market.name} has been marked inactive`
     )
   }
 
@@ -277,15 +276,10 @@ export default function AdminMarketsPage() {
         }
       />
 
-      <DemoNotice>
-        Market changes are applied to the demo dataset in memory only. New markets do not have
-        generated price history.
-      </DemoNotice>
-
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Total markets" value={formatNumber(markets.length)} hint="In the demo market network" icon={Store} tone="brand" />
+        <StatCard label="Total markets" value={formatNumber(markets.length)} hint="In the market register" icon={Store} tone="brand" />
         <StatCard label="Active markets" value={formatNumber(activeMarkets)} hint={`${markets.length - activeMarkets} inactive`} icon={Store} tone="info" />
-        <StatCard label="Regions covered" value={formatNumber(regionsCovered)} hint={`of ${REGIONS.length} regions`} icon={MapPin} tone="neutral" />
+        <StatCard label="Regions represented" value={formatNumber(regionsCovered)} hint={`of ${REGIONS.length} regions`} icon={MapPin} tone="neutral" />
         <StatCard label="Avg commodities per market" value={avgCommodities.toFixed(1)} hint={`Across ${COMMODITIES.length} tracked commodities`} icon={Package} tone="warning" />
       </div>
 
@@ -502,7 +496,7 @@ export default function AdminMarketsPage() {
             <DialogDescription>
               {editingMarket
                 ? 'Update market details, location and the commodities traded here.'
-                : 'Register a new market in the demo network. It will not have generated price history.'}
+                : 'Register a new market. Price records can be added once the market is active.'}
             </DialogDescription>
           </DialogHeader>
 

@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { ArrowDownRight, ArrowUpRight, CheckCircle2, Clock, Minus, ShieldCheck, XCircle } from 'lucide-react'
+import { ArrowDownRight, ArrowUpRight, BadgeCheck, Clock, Minus, XCircle } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { formatPct } from '@/lib/format'
 
@@ -46,8 +46,8 @@ export function VerificationBadge({
 }) {
   if (status === 'verified') {
     return (
-      <Badge tone="success" icon={ShieldCheck} className={className}>
-        Verified
+      <Badge tone="success" icon={BadgeCheck} className={className}>
+        Reviewed
       </Badge>
     )
   }
@@ -90,15 +90,6 @@ export function TrendBadge({
     >
       <Icon className="size-3.5" aria-hidden="true" />
       {formatPct(value)}
-    </span>
-  )
-}
-
-export function VerifiedTick({ className }: { className?: string }) {
-  return (
-    <span className={cn('inline-flex items-center gap-1 text-[11.5px] font-medium text-positive', className)}>
-      <CheckCircle2 className="size-3.5" aria-hidden="true" />
-      Verified data
     </span>
   )
 }

@@ -41,7 +41,7 @@ export default function LoginPage() {
 
     setSubmitting(true)
     window.setTimeout(() => {
-      toast.success('Signed in to the demo farmer portal')
+      toast.success('Signed in successfully')
       router.push('/farmer/dashboard')
     }, 550)
   }
@@ -55,11 +55,6 @@ export default function LoginPage() {
       <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
         Check prices, compare markets and estimate your selling returns.
       </p>
-
-      <div className="mt-5 rounded-xl border border-info/25 bg-info-soft px-3.5 py-2.5 text-xs leading-relaxed text-info">
-        Prototype sign-in: enter any valid email or Tanzanian phone number and a password of at
-        least 6 characters. No real account is needed.
-      </div>
 
       <form onSubmit={handleSubmit} noValidate className="mt-6 flex flex-col gap-4">
         <FormField id="identifier" label="Email or phone number" error={errors.identifier}>
@@ -133,9 +128,9 @@ export default function LoginPage() {
       </p>
 
       <p className="mt-6 rounded-xl border border-border bg-card px-3.5 py-2.5 text-xs leading-relaxed text-muted-foreground">
-        Reviewing the administration side?{' '}
+        Manage markets, commodities and price records?{' '}
         <Link href="/admin/dashboard" className="font-medium text-primary underline-offset-4 hover:underline">
-          Open the admin demo portal
+          Open the administration portal
         </Link>
       </p>
     </div>

@@ -13,7 +13,6 @@ import {
   TrendingUp,
 } from 'lucide-react'
 import {
-  DemoNotice,
   EmptyState,
   PageHeader,
   Pagination,
@@ -227,8 +226,6 @@ function PriceHistoryContent() {
         }
       />
 
-      <DemoNotice />
-
       <Panel>
         <PanelHeader
           icon={CalendarRange}
@@ -328,7 +325,7 @@ function PriceHistoryContent() {
               </div>
               {rangeValid ? (
                 <p className="mt-2 text-[11.5px] text-muted-foreground">
-                  Demo price history is available from               {formatDate(dayToDate(0))} to{' '}
+                  Price history is available from {formatDate(dayToDate(0))} to{' '}
                   {formatDate(dayToDate(HISTORY_DAYS - 1))}.
                 </p>
               ) : (
@@ -421,7 +418,7 @@ function PriceHistoryContent() {
                 </PanelBody>
                 <PanelFooter>
                   <span className="text-xs text-muted-foreground">
-                    Sample demo data as of {formatDate(DEMO_NOW, 'long')} · values in TZS
+                    Prices as of {formatDate(DEMO_NOW, 'long')} · values in TZS
                   </span>
                 </PanelFooter>
               </Panel>
@@ -472,8 +469,12 @@ function PriceHistoryContent() {
                     </div>
                     {quote && (
                       <p className="mt-3 text-[11.5px] text-muted-foreground">
-                        Latest verified price {formatTZS(quote.price)} ·{' '}
-                        {quote.status === 'verified' ? 'verified' : 'pending review'}
+                        Latest recorded price {formatTZS(quote.price)} ·{' '}
+                        {quote.status === 'verified'
+                          ? 'reviewed'
+                          : quote.status === 'pending'
+                            ? 'pending review'
+                            : 'rejected'}
                       </p>
                     )}
                   </Panel>

@@ -73,7 +73,7 @@ export default function RegisterPage() {
     if (!state.regionId) next.regionId = 'Select your region.'
     if (!state.district) next.district = 'Select your district.'
     if (state.crops.length === 0) next.crops = 'Choose at least one crop you grow or sell.'
-    if (!state.terms) next.terms = 'Please confirm you understand this is a demo prototype.'
+    if (!state.terms) next.terms = 'Please confirm that you agree to the platform terms.'
     return next
   }
 
@@ -85,7 +85,7 @@ export default function RegisterPage() {
 
     setSubmitting(true)
     window.setTimeout(() => {
-      toast.success('Demo farmer profile created — welcome to ShambaPulse')
+      toast.success('Farmer account created — welcome to ShambaPulse')
       router.push('/farmer/dashboard')
     }, 650)
   }
@@ -258,8 +258,8 @@ export default function RegisterPage() {
               className="mt-0.5"
             />
             <span>
-              I understand that ShambaPulse is currently a demonstration prototype and that the
-              prices shown are sample data.
+              I agree to the ShambaPulse terms of service and consent to receiving market price
+              updates by email or SMS according to my notification preferences.
             </span>
           </label>
           {errors.terms && (

@@ -1,6 +1,6 @@
 import Image from 'next/image'
 import Link from 'next/link'
-import { ArrowRight, Check, MapPin, ShieldCheck, Wallet } from 'lucide-react'
+import { ArrowRight, BadgeCheck, Check, MapPin, Wallet } from 'lucide-react'
 import { buttonVariants } from '@/components/ui/button'
 import { Sparkline } from '@/components/charts/sparkline'
 import { TrendBadge } from '@/components/shared/status-badge'
@@ -30,8 +30,8 @@ export function Hero() {
           Latest recorded price
         </span>
         <span className="inline-flex items-center gap-1 text-[11px] font-medium text-positive">
-          <ShieldCheck className="size-3.5" aria-hidden="true" />
-          Verified
+          <BadgeCheck className="size-3.5" aria-hidden="true" />
+          Reviewed
         </span>
       </div>
       <div className="mt-2.5 flex items-end justify-between gap-3">
@@ -74,10 +74,7 @@ export function Hero() {
       <div className="mx-auto grid max-w-7xl items-center gap-12 px-4 pt-10 pb-14 sm:px-6 lg:grid-cols-12 lg:gap-8 lg:px-8 lg:pt-16 lg:pb-20">
         <div className="lg:col-span-6 xl:pr-6">
           <span className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1.5 text-xs font-medium text-muted-foreground">
-            <span className="relative flex size-2" aria-hidden="true">
-              <span className="absolute inline-flex size-full animate-ping rounded-full bg-brand-accent opacity-60" />
-              <span className="relative inline-flex size-2 rounded-full bg-brand-accent" />
-            </span>
+            <MapPin className="size-3.5 text-primary" aria-hidden="true" />
             Market intelligence for Tanzanian farmers
           </span>
 
@@ -112,7 +109,7 @@ export function Hero() {
           </div>
 
           <ul className="mt-7 flex flex-wrap gap-x-5 gap-y-2 text-[13px] text-muted-foreground">
-            {['12 markets tracked', '8 key commodities', 'Wholesale & retail prices'].map((item) => (
+            {['Wholesale & retail prices', 'Market-by-market comparison', 'Transport-adjusted returns'].map((item) => (
               <li key={item} className="inline-flex items-center gap-1.5">
                 <span className="inline-flex size-4 items-center justify-center rounded-full bg-brand-soft text-primary">
                   <Check className="size-3" aria-hidden="true" />

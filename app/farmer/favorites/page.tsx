@@ -18,7 +18,6 @@ import {
 } from 'lucide-react'
 import { useAppState } from '@/components/app-state'
 import {
-  DemoNotice,
   EmptyState,
   PageHeader,
   StatCard,
@@ -91,11 +90,6 @@ export default function FavoritesPage() {
           </Link>
         }
       />
-
-      <DemoNotice>
-        Favorites and saved work live in this browser session only for the prototype — they reset
-        when you reload the page.
-      </DemoNotice>
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard

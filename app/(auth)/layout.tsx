@@ -1,6 +1,6 @@
 import Image from 'next/image'
 import Link from 'next/link'
-import { ArrowLeft, Quote } from 'lucide-react'
+import { ArrowLeft, Check } from 'lucide-react'
 import { Brand } from '@/components/brand'
 import { ThemeToggle } from '@/components/theme-toggle'
 
@@ -27,7 +27,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
         </main>
 
         <p className="text-center text-xs leading-relaxed text-muted-foreground lg:text-left">
-          Demo prototype · Sample data only · No real accounts are created
+          © 2026 ShambaPulse · Agricultural Market Intelligence · Prices in TZS
         </p>
       </div>
 
@@ -46,27 +46,26 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
           />
           <div className="absolute inset-x-0 bottom-0 p-8 text-white xl:p-10">
             <div className="max-w-md rounded-2xl border border-white/15 bg-white/[0.07] p-5 backdrop-blur-md">
-              <Quote className="size-5 text-emerald-300" aria-hidden="true" />
-              <p className="mt-3 font-display text-[17px] leading-relaxed font-semibold text-white text-pretty">
-                Knowing the price in Mwanjelwa and Kirumba before the buyer called changed how I
-                negotiated. I finally sell where I earn more.
+              <p className="text-xs font-semibold tracking-[0.14em] text-emerald-300 uppercase">
+                ShambaPulse
               </p>
-              <p className="mt-3 text-sm text-slate-300">
-                Amina Mwakyusa · Maize farmer, Mufindi, Iringa{' '}
-                <span className="text-slate-400">(demo profile)</span>
+              <p className="mt-3 font-display text-[19px] leading-snug font-semibold text-white text-pretty">
+                Know the price before you negotiate.
               </p>
-            </div>
-            <div className="mt-5 flex flex-wrap gap-x-6 gap-y-2 text-[13px] text-slate-300">
-              <span>
-                <span className="font-display font-bold text-white tabular-nums">12</span> markets
-              </span>
-              <span>
-                <span className="font-display font-bold text-white tabular-nums">8</span> commodities
-              </span>
-              <span>
-                <span className="font-display font-bold text-white tabular-nums">180</span> days of
-                price history
-              </span>
+              <ul className="mt-4 flex flex-col gap-2.5 text-sm leading-relaxed text-slate-200">
+                {[
+                  'Wholesale and retail prices recorded in TZS',
+                  'Compare markets and estimate returns after transport and handling',
+                  'A review status shown on every price record',
+                ].map((item) => (
+                  <li key={item} className="flex items-start gap-2.5">
+                    <span className="mt-0.5 inline-flex size-4 shrink-0 items-center justify-center rounded-full bg-emerald-400/20 text-emerald-300">
+                      <Check className="size-3" aria-hidden="true" />
+                    </span>
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
             </div>
           </div>
         </div>

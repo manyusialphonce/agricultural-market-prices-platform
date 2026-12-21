@@ -2,29 +2,13 @@
 
 import * as React from 'react'
 import { toast } from 'sonner'
-import {
-  BellRing,
-  LockKeyhole,
-  RotateCcw,
-  Save,
-  Settings,
-  ShieldAlert,
-  ShieldCheck,
-} from 'lucide-react'
-import { DemoNotice, PageHeader } from '@/components/shared/data-display'
+import { BellRing, LockKeyhole, Save, Settings, ShieldCheck } from 'lucide-react'
+import { PageHeader } from '@/components/shared/data-display'
 import { Panel, PanelHeader, PanelBody, PanelFooter } from '@/components/shared/panel'
-import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { NativeSelect } from '@/components/ui/native-select'
 import { Switch } from '@/components/ui/switch'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
 
 type PlatformSettings = {
   platformName: string
@@ -32,8 +16,6 @@ type PlatformSettings = {
   adminEmail: string
   currency: string
   timezone: string
-  language: string
-  showDemoBanner: boolean
   publicBrowsing: boolean
   requireVerification: boolean
   allowContributors: boolean
@@ -56,8 +38,6 @@ const DEFAULT_SETTINGS: PlatformSettings = {
   adminEmail: 'grace.mushi@shambapulse.co.tz',
   currency: 'TZS',
   timezone: 'Africa/Dar_es_Salaam',
-  language: 'en',
-  showDemoBanner: true,
   publicBrowsing: true,
   requireVerification: true,
   allowContributors: true,
@@ -99,7 +79,6 @@ function SettingSwitch({
 export default function AdminSettingsPage() {
   const [settings, setSettings] = React.useState<PlatformSettings>(DEFAULT_SETTINGS)
   const [saved, setSaved] = React.useState<PlatformSettings>(DEFAULT_SETTINGS)
-  const [resetOpen, setResetOpen] = React.useState(false)
 
   const dirty = JSON.stringify(settings) !== JSON.stringify(saved)
 
@@ -109,7 +88,7 @@ export default function AdminSettingsPage() {
 
   function saveAll() {
     setSaved(settings)
-    toast.success('Platform settings saved for this demo session')
+    toast.success('Platform settings saved')
   }
 
   function discard() {
@@ -117,20 +96,12 @@ export default function AdminSettingsPage() {
     toast('Unsaved changes discarded')
   }
 
-  function resetDemoData() {
-    setResetOpen(false)
-    toast.success('Demo data reset — reloading the demo workspace…')
-    window.setTimeout(() => {
-      window.location.reload()
-    }, 700)
-  }
-
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
         eyebrow="Configuration"
         title="Platform Settings"
-        description="Configure general platform details, price verification rules, notifications and administrator security."
+        description="Configure general platform details, price review rules, notifications and administrator security."
         actions={
           <>
             {dirty && (
@@ -150,11 +121,6 @@ export default function AdminSettingsPage() {
           </>
         }
       />
-
-      <DemoNotice>
-        Settings are stored in memory for this session and do not change the behaviour of the demo
-        prototype.
-      </DemoNotice>
 
       <div className="grid gap-4 lg:grid-cols-12">
         {/* General */}
@@ -226,28 +192,9 @@ export default function AdminSettingsPage() {
                     <option value="Africa/Dar_es_Salaam">Africa/Dar es Salaam (EAT, UTC+3)</option>
                   </NativeSelect>
                 </div>
-                <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="settings-language" className="text-[13px]">
-                    Default language
-                  </Label>
-                  <NativeSelect
-                    id="settings-language"
-                    value={settings.language}
-                    onChange={(event) => update('language', event.target.value)}
-                  >
-                    <option value="en">English</option>
-                    <option value="sw">Kiswahili (planned)</option>
-                  </NativeSelect>
-                </div>
               </div>
 
-              <div className="grid gap-3 border-t border-border pt-4 sm:grid-cols-2">
-                <SettingSwitch
-                  label="Show demo-data banner"
-                  hint="Display the sample-data disclaimer on farmer and admin pages."
-                  checked={settings.showDemoBanner}
-                  onChange={(checked) => update('showDemoBanner', checked)}
-                />
+              <div className="border-t border-border pt-4">
                 <SettingSwitch
                   label="Public price browsing"
                   hint="Allow visitors to view market prices without signing in."
@@ -259,24 +206,24 @@ export default function AdminSettingsPage() {
           </Panel>
         </div>
 
-        {/* Verification rules */}
+        {/* Price review rules */}
         <div className="min-w-0 lg:col-span-5">
           <Panel className="h-full">
             <PanelHeader
               icon={ShieldCheck}
-              title="Price verification rules"
+              title="Price review rules"
               description="Control how submitted prices are checked before farmers see them."
             />
             <PanelBody className="flex flex-col gap-4 pt-3">
               <SettingSwitch
-                label="Require verification before publishing"
-                hint="Pending submissions stay hidden from farmer price pages until a verifier approves them."
+                label="Require review before publishing"
+                hint="Pending submissions stay hidden from farmer price pages until a reviewer approves them."
                 checked={settings.requireVerification}
                 onChange={(checked) => update('requireVerification', checked)}
               />
               <SettingSwitch
                 label="Allow contributors to submit prices"
-                hint="Verified contributors can submit observations from their local markets."
+                hint="Approved contributors can submit observations from their local markets."
                 checked={settings.allowContributors}
                 onChange={(checked) => update('allowContributors', checked)}
               />
@@ -449,40 +396,12 @@ export default function AdminSettingsPage() {
               </div>
               <p className="text-[11.5px] leading-relaxed text-muted-foreground">
                 Administrator sessions end after {settings.sessionTimeout} minutes of inactivity.
-                Verification decisions are kept for {settings.auditRetention} days.
+                Review decisions are kept for {settings.auditRetention} days.
               </p>
             </PanelBody>
           </Panel>
         </div>
 
-        {/* Danger zone */}
-        <div className="min-w-0 lg:col-span-12">
-          <Panel className="border-destructive/30">
-            <PanelHeader
-              icon={ShieldAlert}
-              title="Demo data management"
-              description="Reset the prototype back to its original sample dataset."
-            />
-            <PanelFooter className="border-destructive/20 bg-danger-soft/50">
-              <div>
-                <p className="text-[13px] font-medium text-foreground">Reset demo data</p>
-                <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
-                  Clears session changes such as favorites, saved comparisons, edited records and
-                  these settings, then reloads the demo workspace.
-                </p>
-              </div>
-              <Button
-                type="button"
-                variant="destructive"
-                onClick={() => setResetOpen(true)}
-                className="h-9 rounded-xl px-3.5 text-[13px]"
-              >
-                <RotateCcw className="size-4" aria-hidden="true" />
-                Reset demo data
-              </Button>
-            </PanelFooter>
-          </Panel>
-        </div>
       </div>
 
       {/* Sticky save bar when dirty */}
@@ -511,35 +430,6 @@ export default function AdminSettingsPage() {
         </div>
       )}
 
-      <Dialog open={resetOpen} onOpenChange={setResetOpen}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle className="font-display text-lg font-bold">Reset demo data?</DialogTitle>
-            <DialogDescription className="leading-relaxed">
-              This clears all changes made during this session — favorites, saved comparisons,
-              edited records and settings — and reloads the prototype with its original sample
-              dataset. This cannot be undone.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="mt-2 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setResetOpen(false)}
-              className="h-9 rounded-xl px-3.5 text-[13px]"
-            >
-              Cancel
-            </Button>
-            <Button
-              type="button"
-              onClick={resetDemoData}
-              className="h-9 rounded-xl bg-destructive px-3.5 text-[13px] text-white hover:bg-destructive/90"
-            >
-              Reset demo data
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
     </div>
   )
 }

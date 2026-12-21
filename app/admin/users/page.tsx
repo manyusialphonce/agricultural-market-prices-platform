@@ -16,7 +16,6 @@ import {
   UserX,
 } from 'lucide-react'
 import {
-  DemoNotice,
   EmptyState,
   PageHeader,
   Pagination,
@@ -137,13 +136,8 @@ export default function AdminUsersPage() {
         description="View registered farmer profiles, search and filter the directory, manage access permissions and activate or deactivate accounts."
       />
 
-      <DemoNotice>
-        User management changes on this page are applied to the demo dataset in memory only and
-        reset when you reload.
-      </DemoNotice>
-
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Total registered farmers" value={formatNumber(users.length)} hint="Demo farmer profiles" icon={Users} tone="brand" />
+        <StatCard label="Total registered farmers" value={formatNumber(users.length)} hint="Accounts in the directory" icon={Users} tone="brand" />
         <StatCard label="Active accounts" value={formatNumber(activeCount)} hint="Can sign in and receive alerts" icon={UserCheck} tone="info" />
         <StatCard label="Deactivated accounts" value={formatNumber(suspendedCount)} hint="Access currently suspended" icon={UserX} tone="warning" />
         <StatCard label="Price contributors" value={formatNumber(contributorCount)} hint="Allowed to submit market prices" icon={BadgeCheck} tone="neutral" />
@@ -552,8 +546,7 @@ export default function AdminUsersPage() {
               {confirmUser && confirmState?.action === 'deactivate' && (
                 <>
                   {confirmUser.name} will immediately lose access to the farmer portal, price
-                  alerts and saved items. In this demo, the change only lasts for the current
-                  session.
+                  alerts and saved items. You can reactivate the account at any time.
                 </>
               )}
             </DialogDescription>

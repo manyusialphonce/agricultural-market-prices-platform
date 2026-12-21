@@ -20,7 +20,6 @@ import {
 } from 'lucide-react'
 import { useAppState } from '@/components/app-state'
 import {
-  DemoNotice,
   EmptyState,
   PageHeader,
   StatCard,
@@ -133,7 +132,7 @@ export default function CalculatorPage() {
     setLoading(String(estimate.loading))
   }, [autoCosts, commodityId, marketId, quantityValue])
 
-  // Keep the price in sync with the latest verified price while it has not been edited.
+  // Keep the price in sync with the latest recorded price while it has not been edited.
   React.useEffect(() => {
     if (priceEdited) return
     const quote = getMarketQuotes(commodityId, 'wholesale', 'latest').find(
@@ -257,8 +256,6 @@ export default function CalculatorPage() {
         }
       />
 
-      <DemoNotice />
-
       <div className="grid gap-6 xl:grid-cols-12">
         {/* Form */}
         <div className="min-w-0 xl:col-span-5">
@@ -266,7 +263,7 @@ export default function CalculatorPage() {
             <PanelHeader
               icon={Calculator}
               title="Your sale details"
-              description="Prices and costs are prefilled from the demo dataset — adjust any value."
+              description="Price and distance-based costs are prefilled from the latest records — adjust any value."
             />
             <PanelBody className="flex flex-col gap-4 pt-3">
               <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">
@@ -334,7 +331,7 @@ export default function CalculatorPage() {
                 {latestQuote && (
                   <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11.5px] text-muted-foreground">
                     <span>
-                      Latest verified wholesale:{' '}
+                      Latest wholesale price:{' '}
                       <span className="font-medium text-foreground tabular-nums">
                         {formatTZS(latestQuote.price)}
                       </span>{' '}
@@ -389,7 +386,7 @@ export default function CalculatorPage() {
                   </p>
                 ) : (
                   <p id="calc-price-hint" className="text-[11.5px] text-muted-foreground">
-                    Prefilled from the latest verified price. Edit it to test a buyer&apos;s offer.
+                    Prefilled from the latest recorded price. Edit it to test a buyer&apos;s offer.
                   </p>
                 )}
               </div>
@@ -868,7 +865,7 @@ export default function CalculatorPage() {
         <PanelHeader
           icon={Save}
           title="Saved calculations"
-          description="Calculations you have saved during this session. Saved items are demo-only and reset on reload."
+          description="Your saved selling scenarios — reopen or remove them as your plans change."
         />
         {savedCalculations.length === 0 ? (
           <EmptyState

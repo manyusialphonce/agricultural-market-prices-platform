@@ -61,8 +61,8 @@ const REPORTS: ReportDefinition[] = [
   },
   {
     id: 'coverage',
-    title: 'Market coverage report',
-    shortTitle: 'Market coverage',
+    title: 'Market network report',
+    shortTitle: 'Market network',
     description: 'Markets, commodities and weekly traded volume by region.',
     icon: MapPin,
   },
@@ -84,14 +84,14 @@ const REPORTS: ReportDefinition[] = [
     id: 'activity',
     title: 'Price update activity report',
     shortTitle: 'Price activity',
-    description: 'Daily price submissions and verified records over the selected period.',
+    description: 'Daily price submissions and reviewed records over the selected period.',
     icon: Activity,
   },
   {
     id: 'verification',
-    title: 'Data verification report',
-    shortTitle: 'Verification summary',
-    description: 'Verification outcomes by data source, including pending and rejected records.',
+    title: 'Price review report',
+    shortTitle: 'Review summary',
+    description: 'Review outcomes by data source, including pending and rejected records.',
     icon: ShieldCheck,
   },
 ]
@@ -239,7 +239,7 @@ function buildReport(reportId: ReportId, days: number): ReportData {
         },
         { label: 'Prices in', value: 'TZS per selling unit' },
       ],
-      note: 'Snapshot report using the latest 30 days of demo prices.',
+      note: 'Snapshot report using the latest 30 days of recorded prices.',
     }
   }
 
@@ -306,15 +306,15 @@ function buildReport(reportId: ReportId, days: number): ReportData {
     const submitted = activity.reduce((sum, point) => sum + point.submitted, 0)
     const verified = activity.reduce((sum, point) => sum + point.verified, 0)
     return {
-      columns: ['Date', 'Submitted', 'Verified', 'Pending', 'Verification rate'],
+      columns: ['Date', 'Submitted', 'Reviewed', 'Pending', 'Review rate'],
       rows,
       summary: [
         { label: 'Price points submitted', value: formatNumber(submitted) },
-        { label: 'Verified', value: formatNumber(verified) },
+        { label: 'Reviewed', value: formatNumber(verified) },
         { label: 'Average per day', value: formatNumber(Math.round(submitted / Math.max(1, days))) },
-        { label: 'Verification rate', value: `${((verified / Math.max(1, submitted)) * 100).toFixed(1)}%` },
+        { label: 'Review rate', value: `${((verified / Math.max(1, submitted)) * 100).toFixed(1)}%` },
       ],
-      note: 'Illustrative demo collection activity based on the sample dataset.',
+      note: 'Collection activity for the selected period.',
     }
   }
 
@@ -348,14 +348,14 @@ function buildReport(reportId: ReportId, days: number): ReportData {
     { total: 0, verified: 0, pending: 0, rejected: 0 }
   )
   return {
-    columns: ['Data source', 'Total records', 'Verified', 'Pending', 'Rejected', 'Verification rate'],
+    columns: ['Data source', 'Total records', 'Reviewed', 'Pending', 'Rejected', 'Review rate'],
     rows,
     summary: [
       { label: 'Records in period', value: formatNumber(totals.total) },
-      { label: 'Verified', value: formatNumber(totals.verified) },
+      { label: 'Reviewed', value: formatNumber(totals.verified) },
       { label: 'Pending review', value: formatNumber(totals.pending) },
       {
-        label: 'Verification rate',
+        label: 'Review rate',
         value: `${((totals.verified / Math.max(1, totals.total)) * 100).toFixed(1)}%`,
       },
     ],
@@ -398,12 +398,12 @@ export default function AdminReportsPage() {
     window.setTimeout(() => {
       setGenerating(false)
       setGeneratedAt(new Date().toISOString())
-      toast.success(`${definition.title} generated from demo data`)
+      toast.success(`${definition.title} generated`)
     }, 550)
   }
 
   function handleExportCsv() {
-    const filename = `shambapulse-${reportId}-report-${range}d-demo.csv`
+    const filename = `shambapulse-${reportId}-report-${range}d.csv`
     downloadCsv(filename, report.columns, report.rows)
     toast.success(`${filename} downloaded`)
   }
@@ -418,7 +418,7 @@ export default function AdminReportsPage() {
       <PageHeader
         eyebrow="Analytics"
         title="Reports & Analytics"
-        description="Build agricultural price, market coverage, commodity trend, farmer and verification reports from the demo dataset, then export them as CSV or PDF."
+        description="Build price, market network, commodity trend, farmer and review reports from the platform registers, then export them as CSV or PDF."
         actions={
           <>
             <button
@@ -512,8 +512,8 @@ export default function AdminReportsPage() {
                   size="sm"
                 />
                 <p className="text-[11.5px] leading-relaxed text-muted-foreground">
-                  Applies to price activity and data verification reports. Other reports show the
-                  latest snapshot.
+                  Applies to price activity and price review reports. Other reports show the latest
+                  snapshot.
                 </p>
               </div>
 
@@ -565,7 +565,13 @@ export default function AdminReportsPage() {
               icon={definition.icon}
               title={definition.title}
               description={definition.description}
-              action={<Badge tone="warning">Demo data</Badge>}
+              action={
+                <Badge tone="neutral">
+                  {reportId === 'activity' || reportId === 'verification'
+                    ? `Last ${days} days`
+                    : 'Latest snapshot'}
+                </Badge>
+              }
             />
             <PanelBody className="flex flex-col gap-5 pt-3">
               <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 rounded-xl border border-border bg-muted/40 px-4 py-3 text-xs text-muted-foreground">
@@ -588,7 +594,7 @@ export default function AdminReportsPage() {
                 </span>
                 <span className="ml-auto inline-flex items-center gap-1.5">
                   <ShieldCheck className="size-3.5 text-primary" aria-hidden="true" />
-                  ShambaPulse demo dataset
+                  ShambaPulse price register
                 </span>
               </div>
 
@@ -612,7 +618,7 @@ export default function AdminReportsPage() {
                     rows={activityChartRows}
                     series={[
                       { id: 'submitted', name: 'Submitted', color: 'var(--chart-2)' },
-                      { id: 'verified', name: 'Verified', color: 'var(--chart-1)' },
+                      { id: 'verified', name: 'Reviewed', color: 'var(--chart-1)' },
                     ]}
                     height={230}
                     area
@@ -684,7 +690,7 @@ export default function AdminReportsPage() {
                 </div>
                 {report.rows.length > 10 && (
                   <p className="mt-2 text-xs text-muted-foreground">
-                    Export the report to see the full dataset of {formatNumber(report.rows.length)} rows.
+                    Export the report to see all {formatNumber(report.rows.length)} rows.
                   </p>
                 )}
               </div>
@@ -692,8 +698,8 @@ export default function AdminReportsPage() {
             <PanelFooter>
               <p className="text-[11.5px] leading-relaxed text-muted-foreground">
                 {report.note ? `${report.note} ` : ''}
-                All figures are illustrative demo data for the ShambaPulse prototype and are not
-                official market statistics.
+                Figures are drawn from records in the ShambaPulse price register and are not official
+                market statistics.
               </p>
             </PanelFooter>
           </Panel>

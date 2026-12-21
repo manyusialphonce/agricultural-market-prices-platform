@@ -18,7 +18,6 @@ import {
 } from 'lucide-react'
 import { useAppState } from '@/components/app-state'
 import {
-  DemoNotice,
   EmptyState,
   PageHeader,
   Pagination,
@@ -70,7 +69,7 @@ const DATE_OPTIONS: { value: DateFilter; label: string }[] = [
 
 function MarketPricesContent() {
   const searchParams = useSearchParams()
-  const { favoriteCommodities, toggleFavoriteCommodity } = useAppState()
+  const { favoriteCommodities, toggleFavoriteCommodity, defaultPriceType } = useAppState()
 
   const [search, setSearch] = React.useState(() => searchParams.get('q') ?? '')
   const [commodityId, setCommodityId] = React.useState(
@@ -79,7 +78,7 @@ function MarketPricesContent() {
   const [regionId, setRegionId] = React.useState('all')
   const [district, setDistrict] = React.useState('all')
   const [marketId, setMarketId] = React.useState('all')
-  const [priceType, setPriceType] = React.useState<PriceType>('wholesale')
+  const [priceType, setPriceType] = React.useState<PriceType>(defaultPriceType)
   const [dateFilter, setDateFilter] = React.useState<DateFilter>('any')
   const [page, setPage] = React.useState(1)
 
@@ -189,7 +188,7 @@ function MarketPricesContent() {
     (district !== 'all' ? 1 : 0) +
     (marketId !== 'all' ? 1 : 0) +
     (dateFilter !== 'any' ? 1 : 0) +
-    (priceType !== 'wholesale' ? 1 : 0)
+    (priceType !== defaultPriceType ? 1 : 0)
 
   function resetFilters() {
     setSearch('')
@@ -197,7 +196,7 @@ function MarketPricesContent() {
     setRegionId('all')
     setDistrict('all')
     setMarketId('all')
-    setPriceType('wholesale')
+    setPriceType(defaultPriceType)
     setDateFilter('any')
   }
 
@@ -237,8 +236,6 @@ function MarketPricesContent() {
           </>
         }
       />
-
-      <DemoNotice />
 
       {/* Filters */}
       <Panel>
@@ -506,7 +503,7 @@ function MarketPricesContent() {
         <PanelHeader
           icon={ShieldCheck}
           title="Latest price records"
-          description={`${rows.length} market observation${rows.length === 1 ? '' : 's'} match your filters · ${priceType === 'wholesale' ? 'Wholesale' : 'Retail'} prices · latest verified record per market`}
+          description={`${rows.length} market observation${rows.length === 1 ? '' : 's'} match your filters · ${priceType === 'wholesale' ? 'Wholesale' : 'Retail'} prices · latest record per market`}
         />
         {rows.length === 0 ? (
           <EmptyState

@@ -38,6 +38,7 @@ import {
   formatDate,
   formatNumber,
   formatPct,
+  formatTime,
   formatTimeAgo,
   formatTZS,
   initials,
@@ -144,13 +145,13 @@ export default function FarmerDashboardPage() {
         tomatoSummary.changePct < 0
           ? 'Tomatoes eased this week'
           : 'Tomatoes moved higher this week',
-      detail: `${formatPct(tomatoSummary.changePct)} over 7 days · national average`,
+      detail: `${formatPct(tomatoSummary.changePct)} over 7 days · average across recorded markets`,
       time: hoursAgo(9),
     },
     {
       icon: ShieldCheck,
       tone: 'bg-positive-soft text-positive',
-      title: 'Beans price verified at Mwanjelwa Market',
+      title: 'Beans price reviewed at Mwanjelwa Market',
       detail: 'Wholesale · 100 kg bag · market committee',
       time: hoursAgo(26),
     },
@@ -161,7 +162,7 @@ export default function FarmerDashboardPage() {
       <PageHeader
         eyebrow="Overview"
         title={`Habari, ${CURRENT_FARMER.name.split(' ')[0]}`}
-        description={`Here is your market intelligence for ${formatDate(DEMO_NOW, 'long')}. Sample demo data covering the crops you follow in ${CURRENT_FARMER.district}, ${CURRENT_FARMER.regionId === 'iringa' ? 'Iringa' : CURRENT_FARMER.regionId}.`}
+        description={`Your market summary for ${formatDate(DEMO_NOW, 'long')}: latest recorded prices for the crops you follow in ${CURRENT_FARMER.district}, ${CURRENT_FARMER.regionId === 'iringa' ? 'Iringa' : CURRENT_FARMER.regionId}.`}
         actions={
           <>
             <Link
@@ -184,7 +185,7 @@ export default function FarmerDashboardPage() {
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
-          label={`${maizeSummary.commodity.name} national average`}
+          label={`${maizeSummary.commodity.name} average price`}
           value={formatTZS(maizeSummary.avg)}
           hint={`per ${maizeSummary.commodity.unit} · wholesale`}
           icon={Wheat}
@@ -192,7 +193,7 @@ export default function FarmerDashboardPage() {
           trendLabel="7-day change"
         />
         <StatCard
-          label="Highest maize price today"
+          label="Highest recorded maize price"
           value={formatTZS(bestMaize.price)}
           hint={`${bestMaize.market.name} · ${bestMaize.regionName}`}
           icon={TrendingUp}
@@ -289,7 +290,7 @@ export default function FarmerDashboardPage() {
             </PanelBody>
             <PanelFooter>
               <span className="text-xs text-muted-foreground">
-                Times shown relative to the demo clock (21 Dec 2026, 08:30 EAT).
+                Price observations last compiled {formatDate(DEMO_NOW, 'long')} at {formatTime(DEMO_NOW)} EAT.
               </span>
             </PanelFooter>
           </Panel>
@@ -461,7 +462,7 @@ export default function FarmerDashboardPage() {
             <PanelHeader
               icon={TrendingUp}
               title="Highest available prices"
-              description="Best wholesale quote per commodity today"
+              description="Best recorded wholesale quote per commodity"
             />
             <PanelBody className="flex-1 pt-2">
               <ul className="flex flex-col divide-y divide-border">
@@ -536,11 +537,6 @@ export default function FarmerDashboardPage() {
           </Panel>
         </div>
       </div>
-
-      <p className="text-xs leading-relaxed text-muted-foreground">
-        All prices, changes and returns shown on this dashboard are illustrative sample data for the
-        ShambaPulse prototype and are not verified real-time market information.
-      </p>
 
     </div>
   )

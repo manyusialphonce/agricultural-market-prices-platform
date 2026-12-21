@@ -2,9 +2,9 @@ import { SiteHeader } from '@/components/landing/site-header'
 import { Hero } from '@/components/landing/hero'
 import {
   Benefits,
+  CapabilitiesBand,
   FeaturedCommodities,
   HowItWorks,
-  StatsBand,
 } from '@/components/landing/sections'
 import { MarketPreview } from '@/components/landing/market-preview'
 import { Faq } from '@/components/landing/faq'
@@ -19,7 +19,7 @@ export default function LandingPage() {
       <SiteHeader />
       <main>
         <Hero />
-        <StatsBand />
+        <CapabilitiesBand />
         <HowItWorks />
         <FeaturedCommodities summaries={summaries} />
         <MarketPreview />

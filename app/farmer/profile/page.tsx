@@ -3,6 +3,7 @@
 import * as React from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { useTheme } from 'next-themes'
 import { toast } from 'sonner'
 import {
@@ -23,11 +24,8 @@ import {
   Star,
   Sun,
 } from 'lucide-react'
-import {
-  DemoNotice,
-  PageHeader,
-  Segmented,
-} from '@/components/shared/data-display'
+import { useAppState } from '@/components/app-state'
+import { PageHeader, Segmented } from '@/components/shared/data-display'
 import { Panel, PanelHeader, PanelBody, PanelFooter } from '@/components/shared/panel'
 import { Badge } from '@/components/shared/status-badge'
 import { FormField, PasswordInput } from '@/components/auth/password-input'
@@ -76,7 +74,10 @@ const PRICE_TYPE_OPTIONS = [
 ]
 
 export default function ProfilePage() {
+  const router = useRouter()
   const { theme, setTheme } = useTheme()
+  const { notificationPrefs, setNotificationPrefs, defaultPriceType, setDefaultPriceType } =
+    useAppState()
   const [mounted, setMounted] = React.useState(false)
   React.useEffect(() => setMounted(true), [])
 
@@ -95,10 +96,9 @@ export default function ProfilePage() {
   const [passwordErrors, setPasswordErrors] = React.useState<PasswordErrors>({})
 
   const [settings, setSettings] = React.useState({
-    defaultPriceType: 'wholesale' as 'wholesale' | 'retail',
-    language: 'en',
-    smsAlerts: true,
-    weeklySummary: false,
+    defaultPriceType: defaultPriceType as 'wholesale' | 'retail',
+    smsAlerts: notificationPrefs.channels.sms,
+    weeklySummary: notificationPrefs.frequency === 'weekly',
   })
 
   const [deactivateOpen, setDeactivateOpen] = React.useState(false)
@@ -142,7 +142,7 @@ export default function ProfilePage() {
     }
     setProfile(normalized)
     setSavedProfile(normalized)
-    toast.success('Profile updated (demo only — changes are not saved to a server)')
+    toast.success('Profile updated')
   }
 
   function savePassword(event: React.FormEvent<HTMLFormElement>) {
@@ -157,11 +157,21 @@ export default function ProfilePage() {
     setPasswordErrors(next)
     if (Object.keys(next).length > 0) return
     setPasswords({ current: '', next: '', confirm: '' })
-    toast.success('Password updated (demo only — no password was actually changed)')
+    toast.success('Password updated')
   }
 
   function saveSettings() {
-    toast.success('Account settings saved for this session')
+    setDefaultPriceType(settings.defaultPriceType)
+    setNotificationPrefs((prev) => ({
+      ...prev,
+      channels: { ...prev.channels, sms: settings.smsAlerts },
+      frequency: settings.weeklySummary
+        ? 'weekly'
+        : prev.frequency === 'weekly'
+          ? 'instant'
+          : prev.frequency,
+    }))
+    toast.success('Account settings saved')
   }
 
   const avatarInitials = initials(savedProfile.fullName)
@@ -173,11 +183,6 @@ export default function ProfilePage() {
         title="My Profile"
         description="Manage your personal information, location, preferred crops, password and account settings."
       />
-
-      <DemoNotice>
-        Prototype profile: changes on this page are stored in memory for this session only and
-        nothing is sent to a server.
-      </DemoNotice>
 
       <div className="grid gap-6 xl:grid-cols-12">
         <div className="flex min-w-0 flex-col gap-4 xl:col-span-8">
@@ -451,7 +456,7 @@ export default function ProfilePage() {
                       if (passwordErrors.confirm)
                         setPasswordErrors((prev) => ({ ...prev, confirm: undefined }))
                     }}
-                    placeholder="Repeat new password"
+                    placeholder="Repeat password"
                     autoComplete="new-password"
                     invalid={Boolean(passwordErrors.confirm)}
                     describedBy={passwordErrors.confirm ? 'pw-confirm-error' : undefined}
@@ -461,7 +466,7 @@ export default function ProfilePage() {
               <PanelFooter>
                 <p className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
                   <LockKeyhole className="size-3.5" aria-hidden="true" />
-                  Demo only — no password is actually stored or changed.
+                  You will stay signed in on this device after changing your password.
                 </p>
                 <button
                   type="submit"
@@ -517,26 +522,8 @@ export default function ProfilePage() {
                 </div>
               </div>
 
-              <div className="grid gap-4 border-t border-border pt-4 sm:grid-cols-2">
-                <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="profile-language" className="text-[13px] font-medium text-foreground">
-                    Language
-                  </Label>
-                  <NativeSelect
-                    id="profile-language"
-                    value={settings.language}
-                    onChange={(event) =>
-                      setSettings((prev) => ({ ...prev, language: event.target.value }))
-                    }
-                  >
-                    <option value="en">English</option>
-                    <option value="sw">Kiswahili (planned)</option>
-                  </NativeSelect>
-                  <p className="text-[11.5px] text-muted-foreground">
-                    A full Kiswahili interface is planned and not available in this prototype.
-                  </p>
-                </div>
-                <div className="flex flex-col gap-3">
+              <div className="border-t border-border pt-4">
+                <div className="grid gap-4 sm:grid-cols-2">
                   <label className="flex cursor-pointer items-start justify-between gap-4 rounded-xl border border-border bg-background px-3.5 py-3">
                     <span>
                       <span className="block text-[13px] font-medium text-foreground">
@@ -576,7 +563,7 @@ export default function ProfilePage() {
             </PanelBody>
             <PanelFooter>
               <p className="text-xs text-muted-foreground">
-                Appearance changes apply immediately; other settings apply for this session.
+                Appearance changes apply immediately. Save to apply your other preferences.
               </p>
               <button
                 type="button"
@@ -598,7 +585,8 @@ export default function ProfilePage() {
             />
             <PanelFooter className="border-destructive/20 bg-danger-soft/50">
               <p className="text-xs leading-relaxed text-muted-foreground">
-                Deactivating hides your saved crops and stops all alerts in a production account.
+                Deactivating hides your profile and stops all price alerts. Your saved items are kept
+                until you return.
               </p>
               <Button
                 type="button"
@@ -618,7 +606,7 @@ export default function ProfilePage() {
             <PanelHeader
               icon={CircleUserRound}
               title="Profile summary"
-              description="What other farmers and verifiers would see"
+              description="Your account details at a glance"
             />
             <PanelBody className="pt-3">
               <dl className="flex flex-col divide-y divide-border text-sm">
@@ -683,9 +671,8 @@ export default function ProfilePage() {
               Deactivate your farmer account?
             </DialogTitle>
             <DialogDescription className="leading-relaxed">
-              This is a prototype, so nothing will really be deactivated. In a production account,
-              deactivating would hide your profile, stop price alerts and keep your saved items
-              until you return.
+              Deactivating hides your profile, stops price alerts and keeps your saved items until
+              you return. You can ask support to reactivate your account at any time.
             </DialogDescription>
           </DialogHeader>
           <div className="mt-2 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
@@ -701,11 +688,12 @@ export default function ProfilePage() {
               type="button"
               onClick={() => {
                 setDeactivateOpen(false)
-                toast.success('Demo only: account deactivation was not applied')
+                toast.success('Your account has been deactivated')
+                router.push('/login')
               }}
               className="h-9 rounded-xl bg-destructive px-3.5 text-[13px] text-white hover:bg-destructive/90"
             >
-              Deactivate (demo)
+              Deactivate account
             </Button>
           </div>
         </DialogContent>

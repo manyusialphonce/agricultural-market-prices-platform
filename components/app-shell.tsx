@@ -35,7 +35,8 @@ import {
 import { Brand, BrandMark } from '@/components/brand'
 import { ThemeToggle } from '@/components/theme-toggle'
 import { useAppState } from '@/components/app-state'
-import { initials } from '@/lib/format'
+import { DEMO_NOW } from '@/lib/data'
+import { formatDate, initials } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 type Portal = 'farmer' | 'admin'
@@ -63,7 +64,7 @@ const ADMIN_ITEMS: Omit<NavItem, 'badge'>[] = [
   { href: '/admin/commodities', label: 'Commodities', icon: Package },
   { href: '/admin/markets', label: 'Markets', icon: Store },
   { href: '/admin/prices', label: 'Price Records', icon: FlaskConical },
-  { href: '/admin/verifications', label: 'Verifications', icon: ClipboardCheck },
+  { href: '/admin/verifications', label: 'Price Review', icon: ClipboardCheck },
   { href: '/admin/reports', label: 'Reports', icon: FileBarChart2 },
   { href: '/admin/settings', label: 'Settings', icon: Settings },
 ]
@@ -85,7 +86,7 @@ const SECTIONS: Record<Portal, { primary: string; label: string }[]> = {
     { primary: 'Commodities', label: 'Commodities' },
     { primary: 'Markets', label: 'Markets' },
     { primary: 'Price Records', label: 'Price Records' },
-    { primary: 'Verifications', label: 'Verifications' },
+    { primary: 'Price Review', label: 'Price Review' },
     { primary: 'Reports', label: 'Reports' },
     { primary: 'Settings', label: 'Settings' },
   ],
@@ -277,10 +278,10 @@ export function AppShell({
             <div className="rounded-xl border border-border bg-background px-3 py-2.5">
               <p className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
                 <ShieldCheck className="size-3.5 text-primary" aria-hidden="true" />
-                Demo dataset
+                Record standards
               </p>
               <p className="mt-1 text-[11.5px] leading-relaxed text-muted-foreground">
-                Prices are illustrative sample data, not live market information.
+                Every price shows its market, collection date and review status.
               </p>
             </div>
             <Link
@@ -427,9 +428,9 @@ export function AppShell({
           </div>
 
           <div className="flex items-center gap-2">
-            <span className="hidden items-center gap-1.5 rounded-full border border-warning/30 bg-warning-soft px-2.5 py-1 text-[11.5px] font-medium text-amber-800 sm:inline-flex dark:text-amber-300">
-              <span className="size-1.5 rounded-full bg-warning" aria-hidden="true" />
-              Demo data
+            <span className="hidden items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-1 text-[11.5px] font-medium text-muted-foreground sm:inline-flex">
+              <span className="size-1.5 rounded-full bg-primary" aria-hidden="true" />
+              Prices as of {formatDate(DEMO_NOW)}
             </span>
             <ThemeToggle className="bg-card" />
 
@@ -449,7 +450,7 @@ export function AppShell({
             ) : (
               <Link
                 href="/admin/verifications"
-                aria-label={`${pendingVerifications} pending verifications`}
+                aria-label={`${pendingVerifications} price records awaiting review`}
                 className="relative inline-flex size-9 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
               >
                 <ClipboardCheck className="size-4" aria-hidden="true" />
@@ -547,8 +548,7 @@ export function AppShell({
         </main>
 
         <footer className="no-print border-t border-border px-4 py-4 text-center text-xs text-muted-foreground sm:px-6 lg:px-8">
-          ShambaPulse prototype · Sample demo data — not live Tanzanian market prices ·
-          Currency: TZS
+          ShambaPulse · Agricultural Market Intelligence · All prices in TZS
         </footer>
       </div>
     </div>

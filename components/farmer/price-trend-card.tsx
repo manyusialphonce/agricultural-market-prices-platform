@@ -49,7 +49,7 @@ export function PriceTrendCard({ defaultCommodity = 'maize' }: { defaultCommodit
       <PanelHeader
         icon={ChartLine}
         title="Price trend"
-        description={`National average wholesale price · ${commodity?.name ?? ''} (${commodity?.unit ?? ''})`}
+        description={`Average wholesale price across recorded markets · ${commodity?.name ?? ''} (${commodity?.unit ?? ''})`}
         action={
           <Segmented
             options={RANGE_TABS}
@@ -71,10 +71,10 @@ export function PriceTrendCard({ defaultCommodity = 'maize' }: { defaultCommodit
 
         <PriceHistoryChart
           rows={rows}
-          series={[{ id: 'price', name: 'National average', color: 'var(--chart-1)' }]}
+          series={[{ id: 'price', name: 'Market average', color: 'var(--chart-1)' }]}
           area
           height={264}
-          ariaLabel={`National average wholesale price trend for ${commodity?.name}`}
+          ariaLabel={`Average wholesale price trend across recorded markets for ${commodity?.name}`}
         />
 
         <dl className="mt-5 grid grid-cols-3 gap-3 border-t border-border pt-4">

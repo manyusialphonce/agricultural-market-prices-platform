@@ -13,7 +13,6 @@ import {
   XCircle,
 } from 'lucide-react'
 import {
-  DemoNotice,
   EmptyState,
   PageHeader,
   Pagination,
@@ -129,7 +128,7 @@ export default function AdminVerificationsPage() {
     selectNext(remaining)
     setHistoryPage(1)
     toast.success(
-      `${selected.commodity.name} price at ${selected.market.name} verified and ready to publish`
+      `${selected.commodity.name} price at ${selected.market.name} approved and ready to publish`
     )
   }
 
@@ -162,8 +161,8 @@ export default function AdminVerificationsPage() {
     <div className="flex flex-col gap-6">
       <PageHeader
         eyebrow="Quality assurance"
-        title="Price Verification"
-        description="Review pending price submissions against recent price ranges, then verify accurate records or reject submissions that need to be re-collected."
+        title="Price Review"
+        description="Review pending price submissions against recent price ranges, then approve accurate records or reject submissions that need to be re-collected."
         actions={
           <span className="inline-flex h-9 items-center gap-2 rounded-xl border border-border bg-card px-3 text-xs font-medium text-muted-foreground">
             <span className="inline-flex items-center gap-1">
@@ -171,28 +170,23 @@ export default function AdminVerificationsPage() {
             </span>
             <span className="text-foreground">Review</span>
             <span aria-hidden="true">→</span>
-            <span>Verify / Reject</span>
+            <span>Approve / Reject</span>
             <span aria-hidden="true">→</span>
             <span>Publish</span>
           </span>
         }
       />
 
-      <DemoNotice>
-        Verification decisions update the demo review queue in this browser session only. Pending
-        submissions are drawn from the sample price dataset.
-      </DemoNotice>
-
       <div className="grid gap-4 sm:grid-cols-3">
         <StatCard
           label="Pending submissions"
           value={pending.length}
-          hint="Waiting for a verifier decision"
+          hint="Waiting for a review decision"
           icon={Clock}
           tone="warning"
         />
         <StatCard
-          label="Records verified"
+          label="Records approved"
           value={verifiedCount}
           hint="In this review history"
           icon={ShieldCheck}
@@ -313,7 +307,7 @@ export default function AdminVerificationsPage() {
                     </div>
                     <div className="rounded-xl border border-border bg-background p-4">
                       <p className="text-[11.5px] font-medium tracking-wide text-muted-foreground uppercase">
-                        Latest verified
+                        Latest recorded
                       </p>
                       <p className="mt-1.5 font-display text-xl leading-none font-extrabold tracking-tight text-foreground tabular-nums">
                         {formatTZS(quote?.price ?? 0)}
@@ -325,7 +319,7 @@ export default function AdminVerificationsPage() {
                     </div>
                     <div className="rounded-xl border border-border bg-background p-4">
                       <p className="text-[11.5px] font-medium tracking-wide text-muted-foreground uppercase">
-                        30-day verified range
+                        30-day recorded range
                       </p>
                       <p className="mt-1.5 text-[13.5px] leading-tight font-semibold text-foreground tabular-nums">
                         {range ? `${formatTZS(range.low)} – ${formatTZS(range.high)}` : '—'}
@@ -348,7 +342,7 @@ export default function AdminVerificationsPage() {
                     <div className="rounded-xl border border-border bg-muted/40 px-4 py-3.5">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <p className="text-[12.5px] font-semibold text-foreground">
-                          Price position against the 30-day verified range
+                          Price position against the 30-day recorded range
                         </p>
                         <Badge tone={outsideRange ? 'warning' : 'success'}>
                           {outsideRange ? 'Outside expected range' : 'Within expected range'}
@@ -388,7 +382,7 @@ export default function AdminVerificationsPage() {
                         <p className="mt-2 flex items-start gap-2 text-xs leading-relaxed text-amber-800 dark:text-amber-300">
                           <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
                           This price falls outside the range recorded in the last 30 days. Confirm
-                          the unit and market with the submitter before verifying.
+                          the unit and market with the submitter before approving.
                         </p>
                       )}
                     </div>
@@ -435,7 +429,7 @@ export default function AdminVerificationsPage() {
 
                   <div className="flex flex-col gap-1.5">
                     <label htmlFor="verification-note" className="text-[13px] font-medium text-foreground">
-                      Verification notes
+                      Review notes
                     </label>
                     <Textarea
                       id="verification-note"
@@ -445,7 +439,7 @@ export default function AdminVerificationsPage() {
                         setNote(event.target.value)
                         if (noteError) setNoteError(null)
                       }}
-                      placeholder="Optional when verifying. Required when rejecting — explain what is wrong and what should be re-checked."
+                      placeholder="Optional when approving. Required when rejecting — explain what is wrong and what should be re-checked."
                       aria-invalid={Boolean(noteError) || undefined}
                       aria-describedby={noteError ? 'verification-note-error' : 'verification-note-hint'}
                       className="text-sm"
@@ -456,7 +450,7 @@ export default function AdminVerificationsPage() {
                       </p>
                     ) : (
                       <p id="verification-note-hint" className="text-[11.5px] text-muted-foreground">
-                        Notes are saved with the verification history for this session.
+                        Notes are saved with the review history for this record.
                       </p>
                     )}
                   </div>
@@ -477,7 +471,7 @@ export default function AdminVerificationsPage() {
                     className="h-9 rounded-xl px-4 text-[13px]"
                   >
                     <Check className="size-4" aria-hidden="true" />
-                    Verify record
+                    Approve record
                   </Button>
                 </PanelFooter>
               </>
@@ -487,7 +481,7 @@ export default function AdminVerificationsPage() {
                 title={pending.length === 0 ? 'Nothing left to review' : 'Select a submission to review'}
                 description={
                   pending.length === 0
-                    ? 'All pending price submissions have been verified or rejected. Their decisions are recorded below.'
+                    ? 'All pending price submissions have been approved or rejected. Their decisions are recorded below.'
                     : 'Choose a pending submission from the queue to compare it with recent prices and record a decision.'
                 }
                 className="py-16"
@@ -501,14 +495,14 @@ export default function AdminVerificationsPage() {
       <Panel>
         <PanelHeader
           icon={History}
-          title="Verification history"
-          description="Recent verify and reject decisions, newest first"
+          title="Review history"
+          description="Recent approve and reject decisions, newest first"
           action={<Badge tone="neutral">{history.length} decisions</Badge>}
         />
         {sortedHistory.length === 0 ? (
           <EmptyState
             icon={History}
-            title="No verification decisions yet"
+            title="No review decisions yet"
             description="Decisions you make will be recorded here."
           />
         ) : (
@@ -565,7 +559,7 @@ export default function AdminVerificationsPage() {
                         <td className="px-3 py-3">
                           {item.action === 'verified' ? (
                             <Badge tone="success" icon={ShieldCheck}>
-                              Verified
+                              Approved
                             </Badge>
                           ) : (
                             <Badge tone="danger" icon={XCircle}>

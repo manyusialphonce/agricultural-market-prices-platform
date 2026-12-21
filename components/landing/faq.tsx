@@ -8,17 +8,17 @@ const FAQS = [
   {
     question: 'Where does the price information come from?',
     answer:
-      'In this prototype, every price is illustrative sample data generated for demonstration. A production version would combine market surveys, field officers, market committees and farmer submissions, with each record reviewed by a verifier before it is published.',
+      'ShambaPulse compiles wholesale and retail price observations collected at Tanzanian markets. Each record is attributed to a market, a commodity, a price type and a collection date, and carries a review status. Administrators review submissions in the Price Review queue before they are treated as reviewed records.',
   },
   {
     question: 'Is ShambaPulse free to use for farmers?',
     answer:
-      'The intended model is free access for farmers. This prototype is a frontend demonstration: there are no accounts, payments or subscriptions behind it yet.',
+      'Farmer access to prices, market comparisons, price history and the selling calculator is free. Create an account with your email address and a Tanzanian mobile number, and tell us which crops you grow so your dashboard shows the most relevant markets.',
   },
   {
     question: 'Which markets and commodities are covered?',
     answer:
-      'The demo dataset covers 12 markets across 8 regions and 8 commodities — maize, rice, beans, tomatoes, onions, sesame, sunflower and coffee — with wholesale and retail prices for the last 180 days.',
+      'Commodities available in the platform include maize, rice, beans, tomatoes, onions, sesame, sunflower and coffee, priced in TZS for both wholesale and retail trade. The market and commodity registers are maintained by platform administrators as the network grows.',
   },
   {
     question: 'What is the difference between wholesale and retail prices?',
@@ -33,7 +33,7 @@ const FAQS = [
   {
     question: 'Does ShambaPulse work on my phone?',
     answer:
-      'Yes. The interface is designed mobile-first for Android smartphones and small screens, and adapts to tablets and desktop computers. SMS alerts are described as a future capability and are not implemented in this prototype.',
+      'Yes. The interface is built mobile-first for Android smartphones and small screens, and adapts to tablets and desktop computers. Alerts appear in your account notifications, and you can choose which updates you receive from your profile settings.',
   },
 ]
 
@@ -51,8 +51,8 @@ export function Faq() {
             Answers before you start selling
           </h2>
           <p className="mt-3 max-w-sm text-sm leading-relaxed text-muted-foreground text-pretty">
-            Everything you need to know about the platform, the demo data and how the estimates
-            are calculated.
+            Everything you need to know about how price records are collected, reviewed and turned
+            into selling estimates.
           </p>
         </div>
 

@@ -42,8 +42,9 @@ export function SiteFooter() {
               Agricultural market intelligence and farmer decision support for Tanzania. Compare
               prices, understand costs and negotiate from a stronger position.
             </p>
-            <p className="mt-5 inline-flex rounded-lg border border-warning/30 bg-warning-soft px-3 py-2 text-xs leading-relaxed text-amber-800 dark:text-amber-300">
-              Demonstration prototype — all prices, markets and people are sample data.
+            <p className="mt-5 inline-flex items-center gap-2 rounded-lg border border-border bg-background px-3 py-2 text-xs leading-relaxed text-muted-foreground">
+              <span className="size-1.5 rounded-full bg-primary" aria-hidden="true" />
+              Wholesale and retail prices recorded in TZS
             </p>
           </div>
           <div className="grid grid-cols-2 gap-8 sm:grid-cols-3 lg:col-span-7">
@@ -69,8 +70,8 @@ export function SiteFooter() {
           </div>
         </div>
         <div className="mt-10 flex flex-col gap-2 border-t border-border pt-6 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
-          <p>© 2026 ShambaPulse. Prototype for demonstration purposes.</p>
-          <p>Designed for farmers in Tanzania · Prices in TZS</p>
+          <p>© 2026 ShambaPulse. All rights reserved.</p>
+          <p>Built for farmers and market participants in Tanzania · Prices in TZS</p>
         </div>
       </div>
     </footer>

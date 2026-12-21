@@ -16,7 +16,7 @@ import {
   Store,
   Users,
 } from 'lucide-react'
-import { DemoNotice, EmptyState, PageHeader, StatCard } from '@/components/shared/data-display'
+import { EmptyState, PageHeader, StatCard } from '@/components/shared/data-display'
 import { Panel, PanelHeader, PanelBody, PanelFooter } from '@/components/shared/panel'
 import { Badge, VerificationBadge } from '@/components/shared/status-badge'
 import { PriceHistoryChart, type ChartRow } from '@/components/charts/price-history-chart'
@@ -96,7 +96,7 @@ export default function AdminDashboardPage() {
       <PageHeader
         eyebrow="Administration"
         title="Dashboard"
-        description={`Overview of the ShambaPulse demo platform as of ${formatDate(DEMO_NOW, 'long')}, ${formatTime(DEMO_NOW)} EAT.`}
+        description={`Overview of the ShambaPulse platform as of ${formatDate(DEMO_NOW, 'long')}, ${formatTime(DEMO_NOW)} EAT.`}
         actions={
           <>
             <Link
@@ -117,13 +117,11 @@ export default function AdminDashboardPage() {
         }
       />
 
-      <DemoNotice />
-
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
           label="Registered farmers"
           value={formatNumber(FARMERS.length)}
-          hint={`${activeFarmers} active · ${FARMERS.length - activeFarmers} suspended (demo profiles)`}
+          hint={`${activeFarmers} active · ${FARMERS.length - activeFarmers} suspended`}
           icon={Users}
           tone="brand"
           href="/admin/users"
@@ -137,9 +135,9 @@ export default function AdminDashboardPage() {
           href="/admin/commodities"
         />
         <StatCard
-          label="Markets covered"
+          label="Markets in register"
           value={formatNumber(MARKETS.length)}
-          hint={`Across ${REGIONS.filter((region) => MARKETS.some((market) => market.regionId === region.id)).length} regions in the demo dataset`}
+          hint={`Across ${REGIONS.filter((region) => MARKETS.some((market) => market.regionId === region.id)).length} regions`}
           icon={Store}
           tone="neutral"
           href="/admin/markets"
@@ -160,14 +158,14 @@ export default function AdminDashboardPage() {
             <PanelHeader
               icon={Activity}
               title="Price collection activity"
-              description="Price points submitted by field officers and market committees, and how many were verified — last 14 days"
+              description="Price points submitted by field officers and market committees, and how many were reviewed — last 14 days"
             />
             <PanelBody className="flex-1">
               <PriceHistoryChart
                 rows={activityRows}
                 series={[
                   { id: 'submitted', name: 'Submitted', color: 'var(--chart-2)' },
-                  { id: 'verified', name: 'Verified', color: 'var(--chart-1)' },
+                  { id: 'verified', name: 'Reviewed', color: 'var(--chart-1)' },
                 ]}
                 height={272}
                 valueFormatter={(value) => `${formatNumber(value)} records`}
@@ -178,7 +176,7 @@ export default function AdminDashboardPage() {
             </PanelBody>
             <PanelFooter>
               <span className="text-xs text-muted-foreground">
-                Sample demo activity · 12 markets reporting daily
+                Daily submissions and review decisions · last 14 days
               </span>
               <Link
                 href="/admin/prices"
@@ -195,7 +193,7 @@ export default function AdminDashboardPage() {
           <Panel className="flex h-full flex-col">
             <PanelHeader
               icon={ClipboardCheck}
-              title="Pending verifications"
+              title="Pending price reviews"
               description="Submissions waiting for review"
               action={
                 <Badge tone="warning">{pendingRecords.length} pending</Badge>
@@ -255,7 +253,7 @@ export default function AdminDashboardPage() {
             <PanelHeader
               icon={Database}
               title="Recent price updates"
-              description="The latest records added to the demo dataset"
+              description="The latest records added to the price register"
               action={
                 <Link
                   href="/admin/prices"
@@ -328,8 +326,8 @@ export default function AdminDashboardPage() {
           <Panel className="flex h-full flex-col">
             <PanelHeader
               icon={MapPin}
-              title="Market coverage"
-              description="Weekly traded volume by region (tonnes, demo data)"
+              title="Regional market activity"
+              description="Weekly traded volume by region (tonnes)"
             />
             <PanelBody className="flex-1">
               <ComparisonBarChart
@@ -362,7 +360,7 @@ export default function AdminDashboardPage() {
             <PanelHeader
               icon={Activity}
               title="Recent administrative activities"
-              description="What administrators and verifiers have done recently"
+              description="What administrators and reviewers have done recently"
             />
             <PanelBody className="flex-1">
               <ol className="flex flex-col gap-4">
@@ -404,8 +402,8 @@ export default function AdminDashboardPage() {
           <Panel className="flex h-full flex-col">
             <PanelHeader
               icon={ShieldCheck}
-              title="Data verification snapshot"
-              description="Share of all demo price records by verification status"
+              title="Price review snapshot"
+              description="Share of all price records by review status"
             />
             <PanelBody className="flex flex-1 flex-col justify-center gap-5">
               <div>
@@ -413,12 +411,12 @@ export default function AdminDashboardPage() {
                   <p className="font-display text-3xl font-extrabold tracking-tight text-foreground tabular-nums">
                     {formatPct(verificationRate, 1, false)}
                   </p>
-                  <p className="text-xs text-muted-foreground">verified records</p>
+                  <p className="text-xs text-muted-foreground">reviewed records</p>
                 </div>
                 <div
                   className="mt-3 flex h-3 w-full overflow-hidden rounded-full bg-muted"
                   role="img"
-                  aria-label={`Verified ${verificationRate.toFixed(1)}%, pending ${pendingPct.toFixed(1)}%, rejected ${rejectedPct.toFixed(1)}%`}
+                  aria-label={`Reviewed ${verificationRate.toFixed(1)}%, pending ${pendingPct.toFixed(1)}%, rejected ${rejectedPct.toFixed(1)}%`}
                 >
                   <span className="h-full bg-positive" style={{ width: `${verificationRate}%` }} />
                   <span className="h-full bg-warning" style={{ width: `${pendingPct}%` }} />
@@ -429,7 +427,7 @@ export default function AdminDashboardPage() {
                 <div className="flex items-center justify-between gap-3 py-2.5">
                   <dt className="inline-flex items-center gap-2 text-muted-foreground">
                     <span className="size-2.5 rounded-sm bg-positive" aria-hidden="true" />
-                    Verified
+                    Reviewed
                   </dt>
                   <dd className="font-medium text-foreground tabular-nums">
                     {formatNumber(statusCounts.verified)}{' '}
@@ -466,13 +464,13 @@ export default function AdminDashboardPage() {
             </PanelBody>
             <PanelFooter>
               <span className="text-xs text-muted-foreground">
-                {formatNumber(statusCounts.total)} total demo price entries
+                {formatNumber(statusCounts.total)} total price entries
               </span>
               <Link
                 href="/admin/verifications"
                 className="inline-flex items-center gap-1 text-[13px] font-medium text-primary underline-offset-4 hover:underline"
               >
-                Verification workflow
+                Open review queue
                 <ArrowRight className="size-3.5" aria-hidden="true" />
               </Link>
             </PanelFooter>

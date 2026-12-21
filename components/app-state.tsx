@@ -64,6 +64,8 @@ type AppState = {
   savedCalculations: SavedCalculation[]
   notifications: AppNotification[]
   notificationPrefs: NotificationPrefs
+  defaultPriceType: PriceType
+  setDefaultPriceType: (value: PriceType) => void
   toggleFavoriteCommodity: (id: string) => boolean
   toggleFavoriteMarket: (id: string) => boolean
   addComparison: (comparison: Omit<SavedComparison, 'id' | 'createdAt'>) => void
@@ -96,7 +98,7 @@ function buildSeedNotifications(): AppNotification[] {
       id: 'n1',
       kind: 'price-up',
       title: 'Maize prices rising across tracked markets',
-      body: `The national average wholesale price of maize moved ${pct(
+      body: `The average wholesale price of maize across recorded markets moved ${pct(
         maize?.changePct ?? 0
       )} over the last 7 days to ${fmt(maize?.avg ?? 0)} per 90 kg bag.`,
       createdAt: hoursAgo(2),
@@ -125,7 +127,7 @@ function buildSeedNotifications(): AppNotification[] {
       id: 'n4',
       kind: 'announcement',
       title: 'Holiday trading hours — Dar es Salaam markets',
-      body: 'Kariakoo, Tandale and Mbagala markets will close early on 25 and 26 December. Plan deliveries accordingly. (Demo announcement)',
+      body: 'Kariakoo, Tandale and Mbagala markets will close early on 25 and 26 December. Plan deliveries accordingly.',
       createdAt: hoursAgo(26),
       read: false,
       href: '/farmer/notifications',
@@ -134,7 +136,7 @@ function buildSeedNotifications(): AppNotification[] {
       id: 'n5',
       kind: 'price-update',
       title: 'Beans prices refreshed in the Southern Highlands',
-      body: `Mwanjelwa and Mafinga markets were updated. National average is now ${fmt(
+      body: `Mwanjelwa and Mafinga markets were updated. The average across recorded markets is now ${fmt(
         beans?.avg ?? 0
       )} per 100 kg bag.`,
       createdAt: hoursAgo(30),
@@ -145,7 +147,7 @@ function buildSeedNotifications(): AppNotification[] {
       id: 'n6',
       kind: 'price-down',
       title: 'Onion prices softened in Dodoma',
-      body: 'Dodoma Central Market recorded a lower wholesale price than last week. Compare net returns before choosing a buyer. (Demo alert)',
+      body: 'Dodoma Central Market recorded a lower wholesale price than last week. Compare net returns before choosing a buyer.',
       createdAt: hoursAgo(54),
       read: true,
       href: '/farmer/compare?commodity=onions',
@@ -154,7 +156,7 @@ function buildSeedNotifications(): AppNotification[] {
       id: 'n7',
       kind: 'announcement',
       title: 'New: estimate your selling returns',
-      body: 'Use the Selling Calculator to deduct transport, loading and other costs from your expected sales before you negotiate. (Demo announcement)',
+      body: 'Use the Selling Calculator to deduct transport, loading and other costs from your expected sales before you negotiate.',
       createdAt: hoursAgo(78),
       read: true,
       href: '/farmer/calculator',
@@ -163,7 +165,7 @@ function buildSeedNotifications(): AppNotification[] {
       id: 'n8',
       kind: 'price-update',
       title: 'Weekly market summary is ready',
-      body: 'See how maize, beans, tomatoes and onions moved across 12 demonstration markets this week.',
+      body: 'See how maize, beans, tomatoes and onions moved across recorded markets this week.',
       createdAt: hoursAgo(120),
       read: true,
       href: '/farmer/dashboard',
@@ -275,6 +277,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     channels: { inApp: true, sms: true, email: false },
     frequency: 'instant',
   })
+  const [defaultPriceType, setDefaultPriceType] = React.useState<PriceType>('wholesale')
 
   const value = React.useMemo<AppState>(
     () => ({
@@ -284,6 +287,8 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       savedCalculations,
       notifications,
       notificationPrefs,
+      defaultPriceType,
+      setDefaultPriceType,
       toggleFavoriteCommodity: (id) => {
         let added = false
         setFavoriteCommodities((prev) => {
@@ -341,6 +346,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       savedCalculations,
       notifications,
       notificationPrefs,
+      defaultPriceType,
     ]
   )
 

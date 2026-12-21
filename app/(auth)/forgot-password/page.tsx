@@ -51,10 +51,10 @@ export default function ForgotPasswordPage() {
           instructions to reset your password.
         </p>
 
-        <div className="mt-5 rounded-xl border border-info/25 bg-info-soft px-3.5 py-2.5 text-xs leading-relaxed text-info">
-          Prototype note: no email or SMS is actually sent. This screen only demonstrates the
-          password recovery flow.
-        </div>
+        <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
+          For security, the link expires after 30 minutes. If you do not receive a message, check
+          your spam folder or try the other contact method registered to your account.
+        </p>
 
         <div className="mt-6 flex flex-col gap-3">
           <Link

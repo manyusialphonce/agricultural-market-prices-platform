@@ -288,20 +288,3 @@ export function InfoTip({ children, label = 'More information' }: { children: Re
     </span>
   )
 }
-
-export function DemoNotice({ children, className }: { children?: React.ReactNode; className?: string }) {
-  return (
-    <div
-      className={cn(
-        'flex items-start gap-2 rounded-xl border border-warning/30 bg-warning-soft px-3.5 py-2.5 text-xs leading-relaxed text-amber-800 dark:text-amber-300',
-        className
-      )}
-    >
-      <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
-      <span>
-        {children ??
-          'Demo prototype: prices, markets and people shown here are illustrative sample data, not verified real-time market information.'}
-      </span>
-    </div>
-  )
-}

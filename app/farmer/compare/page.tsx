@@ -20,7 +20,6 @@ import {
 } from 'lucide-react'
 import { useAppState } from '@/components/app-state'
 import {
-  DemoNotice,
   EmptyState,
   PageHeader,
   Segmented,
@@ -87,7 +86,7 @@ function defaultMarkets(commodityId: string) {
 
 function CompareContent() {
   const searchParams = useSearchParams()
-  const { addComparison } = useAppState()
+  const { addComparison, defaultPriceType } = useAppState()
 
   const initialCommodity = React.useMemo(() => {
     const param = searchParams.get('commodity')
@@ -96,7 +95,7 @@ function CompareContent() {
 
   const [commodityId, setCommodityId] = React.useState(initialCommodity)
   const [quantity, setQuantity] = React.useState('30')
-  const [priceType, setPriceType] = React.useState<PriceType>('wholesale')
+  const [priceType, setPriceType] = React.useState<PriceType>(defaultPriceType)
   const [period, setPeriod] = React.useState<Period>('latest')
   const [farmRegionId, setFarmRegionId] = React.useState(CURRENT_FARMER.regionId)
   const [transportRate, setTransportRate] = React.useState(String(DEFAULT_TRANSPORT_RATE))
@@ -164,7 +163,7 @@ function CompareContent() {
 
   function resetForm() {
     setQuantity('30')
-    setPriceType('wholesale')
+    setPriceType(defaultPriceType)
     setPeriod('latest')
     setFarmRegionId(CURRENT_FARMER.regionId)
     setTransportRate(String(DEFAULT_TRANSPORT_RATE))
@@ -210,8 +209,6 @@ function CompareContent() {
           </Link>
         }
       />
-
-      <DemoNotice />
 
       <div className="grid gap-6 xl:grid-cols-12">
         {/* Comparison builder */}
@@ -665,7 +662,7 @@ function CompareContent() {
                     <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
                     <span>
                       Estimates only: net return = (quantity × market price) − transport − loading
-                      &amp; unloading − handling. Verified sample data as of {formatDate(DEMO_NOW, 'long')}.
+                      &amp; unloading − handling. Based on price records dated {formatDate(DEMO_NOW, 'long')}.
                       Confirm transport costs with your transporter and the final price with your buyer.
                     </span>
                   </p>
