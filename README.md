@@ -13,7 +13,7 @@ A Tanzania-focused agricultural market intelligence, farmer decision-support and
 
 The project supports both shared **Neon PostgreSQL for live testing** and **ordinary local PostgreSQL** for developers who clone the repository. Neon is not required to run the project on a local PC.
 
-See the [Local Development Guide](docs/local-development.md) for Docker Compose PostgreSQL setup, environment configuration, and commands to run the frontend and backend.
+See the [Local Development Guide](docs/local-development.md) for Docker Compose PostgreSQL setup and local commands. For shared live testing, follow the [Neon Live Connection Runbook](docs/neon-live-connection.md).
 
 ## Basic commands
 
