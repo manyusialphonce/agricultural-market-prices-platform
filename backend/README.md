@@ -70,13 +70,11 @@ The frontend's Better Auth/Drizzle integration remains authoritative until a sch
 
 ## Vercel runtime
 
-The existing Vercel project uses two Vercel Services configured in the repository-root `vercel.json`:
+The existing Vercel project uses two Vercel Services uses the compiled CommonJS entrypoint:
 
-- `frontend`: `frontend/` (Next.js)
-- `backend`: `backend/` (Express, `src/index.ts` exports the Express app)
+- The backend service root is `backend/`.
+- Its service build command is `pnpm build`, which compiles `src/` into `dist/`.
+- Its entrypoint is `dist/index.js`, compiled as CommonJS (`package.json` has `"type": "commonjs"`).
+- Do not point the Vercel service at the raw TypeScript entrypoint; Vercel's earlier preview bundled dependent TypeScript modules as ESM while loading them as CommonJS, producing `Cannot use import statement outside a module`.
+- Local development continues to use `pnpm dev:backend` and `src/server.ts`.
 
-The Vercel Express runtime invokes `src/index.ts` as a function. Local development continues to use `src/server.ts` and `pnpm dev:backend`; do not call `app.listen()` from the serverless entrypoint.
-
-The Vercel project Root Directory must remain the repository root so it can read `vercel.json` and the root pnpm workspace. Node.js is pinned to 22.x. Configure `DATABASE_URL`, `DATABASE_SSL=verify-full`, `DATABASE_POOL_MAX=3`, `FRONTEND_ORIGIN`, and `BETTER_AUTH_SECRET` as server-side environment variables. Never expose them through `NEXT_PUBLIC_*`.
-
-See [Vercel Hosting](../docs/vercel-hosting.md) and [Frontend–Backend Integration Guide](../docs/api-integration.md).
