@@ -12,32 +12,33 @@ Separate the existing Next.js application into `frontend/`, establish an Express
 ## Findings
 
 - PR #2 introduced the workspace structure and was merged into `main`.
-- PR #3 introduced the initial CI workflow and Phase 01 audit corrections; it was merged into `main`.
-- PR #4 contains the pnpm 12 configuration correction and explicit Express type annotations. It remains open while the regenerated workspace lockfile is captured and committed.
+- PR #3 introduced the initial CI workflow and audit corrections; it was merged into `main`.
+- PR #4 contains pnpm 12 configuration corrections, portable Express type annotations, and the regenerated workspace lockfile.
 - The root pnpm workspace declares `frontend`, `backend`, and `packages/*`.
-- pnpm 12 build-script approval is configured in `pnpm-workspace.yaml` with `allowBuilds.esbuild: true`; obsolete `package.json#pnpm` configuration has been removed.
+- pnpm 12 build-script approval is configured in `pnpm-workspace.yaml` with `allowBuilds.esbuild: true`. The obsolete `package.json#pnpm` configuration has been removed.
+- The workspace lockfile was regenerated and committed by CI in commit [`b80e83a`](https://github.com/manyusialphonce/agricultural-market-prices-platform/commit/b80e83a746878de8e03893f330c2f39a6ba67a57).
 - The backend currently provides health endpoints only. Business endpoints, database integration, and backend authentication are not implemented.
 - The frontend still contains legacy application functionality, including existing authentication and database-related code. Those responsibilities have not yet been migrated to the API.
-- CI currently runs `pnpm install --no-frozen-lockfile`. This successfully resolves and installs the workspace, but the generated lockfile must still be committed before CI can switch to frozen-lockfile installation.
 
 ## Verification status
 
-The GitHub Actions run [#50832783597](https://github.com/manyusialphonce/agricultural-market-prices-platform/actions/runs/50832783597) completed the following checks successfully on commit `a595d17f5e0f04565083e2cf74dbff33a1542e20`:
+GitHub Actions run [#50833358433](https://github.com/manyusialphonce/agricultural-market-prices-platform/actions/runs/50833358433) completed successfully on the pre-lockfile-commit PR head. It generated and committed the workspace lockfile, then verified frozen installation and all build checks:
 
 | Check | Status |
 |---|---|
-| Dependency installation | Passed |
+| Workspace dependency installation | Passed |
+| Frozen-lockfile installation | Passed |
 | Backend TypeScript typecheck | Passed |
 | Backend production build | Passed |
 | Frontend production build | Passed |
 | API runtime, CORS integration, and end-to-end tests | Not run |
 
-Earlier CI attempts exposed two issues that have since been corrected: pnpm 12 requires `allowBuilds` in `pnpm-workspace.yaml`, and TypeScript required explicit Express application/router type annotations to emit portable declarations.
+The CI workflow now uses `pnpm install --frozen-lockfile` and read-only repository permissions. A fresh run on the final PR head is required to verify the committed lockfile and final workflow revision together.
 
-## Remaining gate
+## Remaining scope beyond Phase 01
 
-1. Capture the generated workspace `pnpm-lock.yaml` from CI and commit it to this branch.
-2. Change CI to `pnpm install --frozen-lockfile` and verify a fresh successful run.
-3. Run both applications and verify browser-to-API requests, CORS allowlist, error handling, and health endpoints.
+- Start both applications and verify browser-to-API requests, CORS allowlist, error handling, and health endpoints.
+- Implement backend database integration and authentication migration in a later approved phase.
+- Add domain APIs for commodities, market price observations, farmer listings, buyer inquiries, orders, and administration in later phases.
 
-The successful CI result verifies installation, backend typecheck/build, and frontend build only. It does not verify database integration, authentication migration, API runtime, or end-to-end behavior. Do not begin migrating authentication, PostgreSQL access, or business logic until the remaining foundation checks pass.
+The successful CI result verifies dependency installation, frozen-lockfile consistency, backend typecheck/build, and frontend production build. It does not verify runtime integration, database access, authentication migration, or end-to-end behavior.
