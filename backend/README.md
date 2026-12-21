@@ -78,6 +78,6 @@ See [Target Architecture](../docs/architecture/target-architecture.md) and [Fron
 
 - Vercel uses `src/index.ts`, which exports the existing Express application as a Node.js Function.
 - Local development continues to use `src/server.ts` and `pnpm dev:backend`.
-- Do not call `app.listen()` from the Vercel entrypoint.
+- Do not call `app.listen()` from the Vercel entrypoint. `src/server.ts` remains the local listener.
 
 The separate Vercel API project should use Root Directory `backend`, Framework Preset `Express`, Node.js 22.x, and keep files outside the root directory enabled for the root pnpm workspace and lockfile. Configure `DATABASE_URL`, `DATABASE_SSL=verify-full`, `DATABASE_POOL_MAX=3`, `FRONTEND_ORIGIN`, and `NODE_ENV=production` as server-side variables.
