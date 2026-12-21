@@ -1,6 +1,5 @@
 import { app } from "./app.js";
 
-// Vercel's Express runtime detects this TypeScript entrypoint and invokes
-// the exported Express application as a serverless function.
+// Vercel detects and invokes the default-exported Express application.
 // Local development continues to use src/server.ts.
-export = app;
+export default app;
