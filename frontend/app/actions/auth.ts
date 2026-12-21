@@ -66,15 +66,24 @@ export async function registerAccount(input: {
     return { ok: false, error: 'Please correct the highlighted fields.', fieldErrors }
   }
 
-  const existing = await db.select({ id: userTable.id, email: userTable.email, phone: userTable.phone }).from(userTable)
-  if (existing.some((row) => row.email.toLowerCase() === email)) {
+  const [existingEmail] = await db
+    .select({ id: userTable.id })
+    .from(userTable)
+    .where(eq(userTable.email, email))
+    .limit(1)
+  if (existingEmail) {
     return {
       ok: false,
       error: 'An account already exists for this email.',
       fieldErrors: { email: 'An account with this email already exists. Try signing in instead.' },
     }
   }
-  if (existing.some((row) => row.phone === phone)) {
+  const [existingPhone] = await db
+    .select({ id: userTable.id })
+    .from(userTable)
+    .where(eq(userTable.phone, phone!))
+    .limit(1)
+  if (existingPhone) {
     return {
       ok: false,
       error: 'An account already exists for this phone number.',
@@ -97,7 +106,7 @@ export async function registerAccount(input: {
     })
     createdId = result.user.id
   } catch (error) {
-    console.log('[v0] registerAccount failed:', error instanceof Error ? error.message : error)
+    console.error('Account registration failed.')
     if (error instanceof APIError && error.body?.code === 'USER_ALREADY_EXISTS') {
       return {
         ok: false,
@@ -157,7 +166,7 @@ export async function loginAccount(input: {
     signedInId = result.user.id
     signedInName = result.user.name
   } catch (error) {
-    console.log('[v0] loginAccount rejected:', error instanceof Error ? error.message : error)
+    console.warn('Authentication rejected a sign-in attempt.')
     return { ok: false, error: 'Invalid credentials. Check your details and try again.' }
   }
 
@@ -204,7 +213,7 @@ export async function requestPasswordReset(input: { email: string }): Promise<Ac
         body: { email, redirectTo: `${origin}/reset-password` },
       })
     } catch (error) {
-      console.log('[v0] requestPasswordReset failed:', error instanceof Error ? error.message : error)
+      console.error('Password reset request could not be processed.')
     }
   }
 
@@ -226,7 +235,7 @@ export async function resetPassword(input: { token: string; password: string }):
   try {
     await auth.api.resetPassword({ body: { token, newPassword: password } })
   } catch (error) {
-    console.log('[v0] resetPassword failed:', error instanceof Error ? error.message : error)
+    console.warn('Password reset token was rejected.')
     return { ok: false, error: 'This reset link is invalid or has expired. Request a new one.' }
   }
   return { ok: true }
