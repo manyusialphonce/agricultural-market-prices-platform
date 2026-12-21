@@ -7,10 +7,9 @@ on:
   push:
     branches:
       - main
-      - architecture/frontend-backend-workspace
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: workspace-ci-${{ github.workflow }}-${{ github.ref }}
@@ -25,6 +24,9 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
@@ -37,17 +39,28 @@ jobs:
           node-version: 22
           cache: pnpm
 
-      - name: Install dependencies
-        # Temporary until the workspace lockfile is regenerated and committed.
+      - name: Generate workspace lockfile
         run: pnpm install --no-frozen-lockfile
 
-      - name: Upload generated workspace lockfile
-        uses: actions/upload-artifact@v4
-        with:
-          name: workspace-pnpm-lockfile
-          path: pnpm-lock.yaml
-          if-no-files-found: error
-          retention-days: 1
+      - name: Commit regenerated workspace lockfile
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET_BRANCH: ${{ github.event.pull_request.head.ref }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add pnpm-lock.yaml
+          if git diff --cached --quiet; then
+            echo "Workspace lockfile is already current."
+            exit 0
+          fi
+          git commit -m "chore: regenerate pnpm workspace lockfile"
+          AUTH_HEADER="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w 0)"
+          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $AUTH_HEADER" push origin "HEAD:$TARGET_BRANCH"
+
+      - name: Verify frozen workspace lockfile
+        run: pnpm install --frozen-lockfile
 
       - name: Typecheck backend
         run: pnpm --filter @agri/backend typecheck
