@@ -32,11 +32,11 @@ Audit the proposed separation of the existing Next.js application into `frontend
 | Frontend production build | Not run |
 | API runtime and CORS integration | Not run |
 | End-to-end tests | Not run |
-| CI | No workflow run available for the audited commit |
+| CI workflow | Added `.github/workflows/ci.yml`; execution result still pending |
 
 ## Required gate before backend feature migration
 
-Run from the repository root after checking out this branch:
+A GitHub Actions workflow now performs the backend typecheck/build and frontend build. It temporarily uses `pnpm install --no-frozen-lockfile` because the workspace lockfile has not yet been regenerated. This is an interim validation workflow, not a reproducible frozen-lockfile gate. The workflow must run on GitHub before results can be assessed.\n\nFor local validation, run from the repository root after checking out this branch:
 
 ```bash
 pnpm install --no-frozen-lockfile
@@ -49,4 +49,4 @@ Then run both applications and verify the browser-to-API request, CORS allowlist
 
 ## Decision
 
-**Do not merge this PR yet.** The workspace separation is present, but the lockfile and executable checks remain a release gate. Do not begin moving authentication, PostgreSQL access, or business logic until this foundation passes those checks.
+**Do not merge this PR yet.** The workspace separation and interim CI workflow are present, but the lockfile and successful executable checks remain a release gate. Do not begin moving authentication, PostgreSQL access, or business logic until this foundation passes those checks.
