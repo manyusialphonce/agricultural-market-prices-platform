@@ -7,11 +7,15 @@ A Tanzania-focused agricultural market intelligence, farmer decision-support and
 - `frontend/`: Next.js web application.
 - `backend/`: Node.js + Express REST API.
 - `packages/contracts/`: shared API schemas and TypeScript contracts.
-- `docs/`: architecture and integration documentation.
+- `docs/`: architecture, integration and development documentation.
 
-## Development
+## Development environments
 
-Requirements: Node.js LTS and pnpm 12.
+The project supports both shared **Neon PostgreSQL for live testing** and **ordinary local PostgreSQL** for developers who clone the repository. Neon is not required to run the project on a local PC.
+
+See the [Local Development Guide](docs/local-development.md) for Docker Compose PostgreSQL setup, environment configuration, and commands to run the frontend and backend.
+
+## Basic commands
 
 Install dependencies from the repository root:
 
@@ -25,7 +29,7 @@ Run frontend:
 pnpm dev:frontend
 ```
 
-Run backend (after backend dependencies are installed):
+Run backend:
 
 ```bash
 pnpm dev:backend
@@ -34,6 +38,7 @@ pnpm dev:backend
 The frontend currently contains legacy Next.js server-side functionality while the backend API foundation is being introduced. Feature migration is incremental; do not assume all business workflows have already moved to REST endpoints.
 
 See:
+- [Local development](docs/local-development.md)
 - [Target architecture](docs/architecture/target-architecture.md)
 - [Frontend–backend integration guide](docs/api-integration.md)
 - [Backend status](backend/README.md)
