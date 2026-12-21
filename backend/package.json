@@ -5,7 +5,7 @@
   "type": "commonjs",
   "scripts": {
     "dev": "tsx watch src/server.ts",
-    "build": "tsc -p tsconfig.json && esbuild src/index.ts --bundle --platform=node --format=cjs --target=node22 --external:pg-native --external:pg-cloudflare --outfile=dist/vercel.cjs",
+    "build": "tsc -p tsconfig.json && esbuild src/index.ts --bundle --packages=bundle --platform=node --format=cjs --target=node22 --external:pg-native --external:pg-cloudflare --outfile=dist/vercel.cjs && node -e \"const fs=require('node:fs');const s=fs.readFileSync('dist/vercel.cjs','utf8');for(const n of ['require(\\\\\\\"cors\\\\\\\")','require(\\\\\\\"express\\\\\\\")','require(\\\\\\\"pg\\\\\\\")'])if(s.includes(n))throw new Error('Unbundled runtime dependency: '+n)\"",
     "start": "node dist/server.js",
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
