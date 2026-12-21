@@ -9,11 +9,13 @@ A Tanzania-focused agricultural market intelligence, farmer decision-support and
 - `packages/contracts/`: shared API schemas and TypeScript contracts.
 - `docs/`: architecture, integration and development documentation.
 
-## Development environments
+## Hosting and database
 
-The project supports both shared **Neon PostgreSQL for live testing** and **ordinary local PostgreSQL** for developers who clone the repository. Neon is not required to run the project on a local PC.
+The existing Vercel project hosts both applications as separate Vercel Services from this monorepo: Next.js frontend under `frontend/` and Express API under `backend/`. Requests to `/api/*` are routed to the Express service; all other paths are routed to the frontend. Both use the same Neon PostgreSQL database for live testing. Local development continues to use ordinary PostgreSQL through Docker Compose.
 
-See the [Local Development Guide](docs/local-development.md) for Docker Compose PostgreSQL setup and local commands. For shared live testing, follow the [Neon Live Connection Runbook](docs/neon-live-connection.md).
+- [Vercel hosting architecture](docs/vercel-hosting.md)
+- [Neon live connection runbook](docs/neon-live-connection.md)
+- [Local development guide](docs/local-development.md)
 
 ## Basic commands
 
@@ -38,7 +40,6 @@ pnpm dev:backend
 The frontend currently contains legacy Next.js server-side functionality while the backend API foundation is being introduced. Feature migration is incremental; do not assume all business workflows have already moved to REST endpoints.
 
 See:
-- [Local development](docs/local-development.md)
 - [Target architecture](docs/architecture/target-architecture.md)
-- [Frontend–backend integration guide](docs/api-integration.md)
+- [Frontend–Backend Integration Guide](docs/api-integration.md)
 - [Backend status](backend/README.md)
