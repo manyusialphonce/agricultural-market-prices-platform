@@ -31,7 +31,9 @@ GitHub Actions run [#50833358433](https://github.com/manyusialphonce/agricultura
 | Backend TypeScript typecheck | Passed |
 | Backend production build | Passed |
 | Frontend production build | Passed |
-| API runtime, CORS integration, and end-to-end tests | Not run |
+| Backend health/readiness runtime smoke test | Passed |
+| CORS preflight for configured frontend origin | Passed |
+| Full browser-to-API integration and end-to-end tests | Not run |
 
 The CI workflow now uses `pnpm install --frozen-lockfile` and read-only repository permissions. A fresh run on the final PR head is required to verify the committed lockfile and final workflow revision together.
 
@@ -41,4 +43,4 @@ The CI workflow now uses `pnpm install --frozen-lockfile` and read-only reposito
 - Implement backend database integration and authentication migration in a later approved phase.
 - Add domain APIs for commodities, market price observations, farmer listings, buyer inquiries, orders, and administration in later phases.
 
-The successful CI result verifies dependency installation, frozen-lockfile consistency, backend typecheck/build, and frontend production build. It does not verify runtime integration, database access, authentication migration, or end-to-end behavior.
+The final GitHub Actions run [#50833966841](https://github.com/manyusialphonce/agricultural-market-prices-platform/actions/runs/50833966841) passed on the current CI workflow revision. It verifies frozen-lockfile installation, backend typecheck/build, backend liveness/readiness endpoints, CORS preflight for the configured frontend origin, and frontend production build. It does not verify database access, authentication migration, full browser-to-API integration, or end-to-end user flows.
