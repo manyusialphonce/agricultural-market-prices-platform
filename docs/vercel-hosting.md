@@ -1,63 +1,43 @@
 # Vercel Hosting — Frontend and Backend
 
-The frontend and Express API are deployed as two separate Vercel projects from this monorepo. This avoids depending on an external Render service and lets each app keep its own runtime configuration.
+The frontend and Express API run as two Vercel Services inside the existing Vercel project. This keeps the original frontend hosting project and public domain, avoids an external Render service, and avoids requiring a second Vercel project.
 
-## Frontend project
+## Routing
 
-The existing Vercel project `agricultural-market-prices-platform` must use:
+The root `vercel.json` declares two services:
 
-- Root Directory: `frontend`
-- Framework Preset: Next.js
-- Include files outside the Root Directory: enabled (the workspace lockfile and shared packages are at repository root)
-- Node.js: 22.x
+- `frontend` → `frontend/` (Next.js)
+- `backend` → `backend/` (Express, entrypoint `src/index.ts`)
 
-Keep its existing frontend domain and project identity. Do not create a replacement frontend project.
+The rewrite sends `/api/*` to the backend first and all remaining paths to the frontend. The existing frontend API client uses same-origin requests by default, so production requests stay on the existing Vercel domain. For local development, keep `NEXT_PUBLIC_API_BASE_URL=http://localhost:4000`.
 
-## Backend project
+## Vercel project settings
 
-Create a second Vercel project named `agricultural-market-prices-api` linked to the same GitHub repository:
+The existing project `agricultural-market-prices-platform` must use the repository root as its Root Directory so Vercel can read root `vercel.json` and discover both services. Keep the existing Git repository connection and existing production domain. Node.js runtime should be 22.x.
 
-- Root Directory: `backend`
-- Framework Preset: Express
-- Include files outside the Root Directory: enabled
-- Node.js: 22.x
-- Install command: leave automatic detection enabled initially; the root pnpm workspace and lockfile must be used.
-- Build command: `pnpm build`
-- Output directory: leave automatic detection enabled.
+Do not create a second Vercel project for the backend. The Vercel Services configuration is the intended deployment topology.
 
-The backend's `src/index.ts` exports the existing Express app for Vercel's Node.js Functions runtime. Local development still starts `src/server.ts`; do not call `listen()` from the serverless entrypoint.
+## Environment variables
 
-## Backend environment
+The existing project already has a Neon-provided `DATABASE_URL` environment variable. Verify it points to the intended `agri_market_prices` Neon database before relying on it. Keep it server-side.
 
-Set these values on the backend Vercel project for Production and Preview as appropriate:
+Configure:
 
 | Key | Value |
 |---|---|
 | `DATABASE_URL` | Neon pooled PostgreSQL connection string for `agri_market_prices` |
 | `DATABASE_SSL` | `verify-full` |
 | `DATABASE_POOL_MAX` | `3` initially to limit per-instance PostgreSQL connections |
-| `FRONTEND_ORIGIN` | Exact frontend Vercel origin, no trailing slash |
-| `NODE_ENV` | `production` |
+| `FRONTEND_ORIGIN` | Existing production frontend origin; used by Express CORS |
+| `NODE_ENV` | Vercel supplies production mode for production deployments |
 
-Database credentials must be server-side encrypted environment variables and must never use a `NEXT_PUBLIC_*` prefix.
-
-## Frontend environment
-
-On the existing frontend project, set:
-
-| Key | Value |
-|---|---|
-| `DATABASE_URL` | Same Neon pooled connection string (Better Auth/Drizzle currently still run in the frontend) |
-| `DATABASE_SSL` | `verify-full` |
-| `NEXT_PUBLIC_API_BASE_URL` | Backend Vercel HTTPS deployment URL, without trailing slash |
-
-The API base URL is public and may use `NEXT_PUBLIC_`; the database URL must not.
+Do not expose database credentials in `NEXT_PUBLIC_*` variables. The frontend API client uses same-origin `/api/v1/*` requests in production when `NEXT_PUBLIC_API_BASE_URL` is not set.
 
 ## Verify after deployment
 
-1. Frontend: open its Vercel production domain and check the homepage and existing auth routes.
-2. Backend liveness: `https://YOUR-API-DOMAIN/api/v1/health` should return HTTP 200.
-3. Backend readiness: `https://YOUR-API-DOMAIN/api/v1/health/ready` should return HTTP 200 with database connected.
+1. Open the existing frontend production domain and check the homepage and existing auth routes.
+2. Backend liveness: `https://YOUR-EXISTING-VERCEL-DOMAIN/api/v1/health` should return HTTP 200.
+3. Backend readiness: `https://YOUR-EXISTING-VERCEL-DOMAIN/api/v1/health/ready` should return HTTP 200 with database connected.
 4. Send a browser preflight request from the frontend origin and confirm CORS permits that exact origin.
 5. Inspect Vercel function logs for database connection errors. Never paste connection strings into logs or issue reports.
 
