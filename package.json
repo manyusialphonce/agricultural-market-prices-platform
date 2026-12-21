@@ -12,5 +12,10 @@
     "build:frontend": "pnpm --filter @agri/frontend build",
     "build:backend": "pnpm --filter @agri/backend build",
     "typecheck:backend": "pnpm --filter @agri/backend typecheck"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild"
+    ]
   }
 }

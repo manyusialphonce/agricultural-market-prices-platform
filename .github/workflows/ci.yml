@@ -1,0 +1,50 @@
+name: Workspace CI
+
+on:
+  pull_request:
+    branches:
+      - main
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: workspace-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Install and validate workspace
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12.3.4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        # Temporary until the workspace lockfile is regenerated and committed.
+        run: pnpm install --no-frozen-lockfile
+
+      - name: Typecheck backend
+        run: pnpm --filter @agri/backend typecheck
+
+      - name: Build backend
+        run: pnpm --filter @agri/backend build
+
+      - name: Build frontend
+        run: pnpm --filter @agri/frontend build
