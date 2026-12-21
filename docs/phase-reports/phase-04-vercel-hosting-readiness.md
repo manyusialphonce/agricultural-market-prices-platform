@@ -1,86 +1,79 @@
 # Phase 04 — Vercel Hosting and Runtime Readiness
 
-**Status:** Frontend preview verified; Express runtime remediation committed; backend and Neon readiness remain unverified because Vercel deployment quota is exhausted.  
+**Status:** Frontend preview verified; CI passed on the previous backend entrypoint revision; a more specific runtime cause has been identified and a compiled CommonJS entrypoint remediation committed. The new backend deployment and Neon readiness are still pending Vercel quota reset.  
 **Branch:** `deploy/backend-vercel-serverless`  
 **Pull request:** #14  
 **Date:** 2026-12-21
 
 ## 1. Hosting topology
 
-The existing Vercel project is configured to build two Vercel Services from the repository root:
+One Vercel project builds two services from this repository:
 
 - `frontend/`: Next.js application.
 - `backend/`: Express API.
 
-The root `vercel.json` routes:
+Rewrites route `/api/auth/*` to Next.js Better Auth, remaining `/api/*` to Express, and all other paths to Next.js. Render was not adopted.
 
-1. `/api/auth/*` to the existing Next.js Better Auth route.
-2. Remaining `/api/*` requests to the Express service.
-3. All other requests to the Next.js frontend.
+## 2. Runtime failure: evidence and root cause
 
-The Render deployment proposal was closed. No separate backend Vercel project was created.
+The READY preview deployment `dpl_7phbPQZ5Q3vxmYaz15DEyaQrVmFe` returned HTTP 500 for both backend health endpoints. Runtime logs captured the actual startup error:
 
-## 2. Vercel project configuration
+```text
+/var/task/app.js:1
+import cors from "cors";
+SyntaxError: Cannot use import statement outside a module
+Application exited with code 1.
+```
 
-The existing Vercel project uses the repository root, Node.js 22.x, the existing Git connection and project domain. Encrypted server-side variables include `DATABASE_SSL=verify-full`, `DATABASE_POOL_MAX=3`, `FRONTEND_ORIGIN`, and `BETTER_AUTH_SECRET`. The existing Neon integration-provided `DATABASE_URL` was retained; its value was not decrypted or copied into source code.
+This is a module-format mismatch: the backend service was being loaded as CommonJS while a dependent bundled `app.js` was emitted as ESM. It is not evidence of a Neon connection failure; the application did not start far enough to execute the health route.
 
-## 3. Verification evidence
+## 3. Corrective change committed
 
-### Verified
+The latest branch revision now:
 
-- Existing frontend production domain returned HTTP 200 during this audit.
-- Preview deployment `dpl_2VhCxRsa9EKyJhSrgMqNLPzx4YZw` reached Vercel state `READY`.
-- Preview homepage returned HTTP 200 and rendered the ShambaPulse Next.js application.
-- Vercel recognized both services and completed the Next.js production build and Express TypeScript entrypoint build/typecheck.
-- Earlier inspection of the existing preview confirmed Better Auth's session endpoint returned HTTP 200 with an empty session response.
+- Keeps the backend package in CommonJS mode.
+- Compiles TypeScript with the CommonJS TypeScript compiler configuration.
+- Sets the Vercel backend service build command to `pnpm build`.
+- Points the Vercel backend entrypoint to the compiled `dist/index.js`, rather than the raw TypeScript `src/index.ts`.
+- Retains `src/server.ts` for local development.
 
-### Failed / not verified
+This makes the emitted JavaScript module format consistent with the runtime that loads it. This correction is technically aligned with Vercel's documented CommonJS/default-app export conventions, but must still pass a new deployed runtime test before it is considered verified.
 
-- Preview `GET /api/v1/health` returned HTTP 500 `FUNCTION_INVOCATION_FAILED`.
-- Preview `GET /api/v1/health/ready` returned HTTP 500 `FUNCTION_INVOCATION_FAILED`; Neon connectivity is therefore not verified.
-- Vercel runtime logs for the backend show `Application exited with code 1`; the platform did not expose a more specific stack trace in the retrieved runtime log.
-- The CI runs triggered during rapid sequential commits were cancelled by workflow concurrency; no successful CI result exists for the latest PR head.
-- No production deployment of the two-service configuration has been verified.
+## 4. CI evidence
 
-## 4. Runtime remediation committed
+GitHub Actions run [50867572252](https://github.com/manyusialphonce/agricultural-market-prices-platform/actions/runs/50867572252) passed for commit `fbbea56351e9bc0ae8f5a567cd9d3d43bc15039c`. All job steps passed, including dependency installation, backend typecheck/build, production TLS guard, backend health/CORS smoke test, and frontend production build.
 
-The backend entrypoint was aligned with Vercel's documented Express module conventions:
+That CI run predates the latest Vercel compiled-entrypoint configuration commit. A fresh CI run is required for the current PR head.
 
-- `backend/package.json` uses `"type": "module"`.
-- `backend/src/index.ts` exports the Express app as `export default app`.
-- `backend/tsconfig.json` uses `NodeNext` module and module resolution settings to match the existing ESM-style `.js` import specifiers.
+## 5. Vercel quota block
 
-These changes are committed on the PR branch. They have **not** been runtime-verified because a new Vercel deployment is currently blocked by the account/project deployment limit. The previously observed runtime exit is not represented as fixed.
-
-## 5. Deployment rate limit
-
-Vercel rejected subsequent preview deployments with:
+A new deployment request was rejected with:
 
 ```text
 Resource is limited — try again in 24 hours
-(more than 100, code: "api-deployments-free-per-day")
+more than 100 (api-deployments-free-per-day)
 ```
 
-This is an account/project deployment quota. Do not repeatedly trigger builds before the quota window resets. The existing READY preview is from an earlier commit and does not include the latest ESM entrypoint remediation.
+Vercel's deployment API returned HTTP 402 and `retryAfter=86400`. Repeated deployment attempts are not useful until the quota window resets. The current READY preview is from an earlier commit and does not contain the compiled-entrypoint remediation.
 
-## 6. Database and data safety
+## 6. Frontend, auth, and database
 
-- No Neon schema migration was executed.
-- No seed operation was executed.
-- No user records or marketplace data were modified.
-- Neon readiness remains unverified because the Express function failed before the health/readiness handlers could respond.
-- Phase 03 read-only Neon schema inspection remains the required next database step after backend readiness passes.
+- Frontend preview returned HTTP 200.
+- Better Auth session endpoint returned HTTP 200.
+- Express liveness/readiness endpoints returned HTTP 500 on the older preview due to module loading failure.
+- Neon readiness and database connectivity are therefore **not verified**.
+- No Neon schema migration, seed, or user-data modification was performed.
 
-## 7. Next verification gate
+## 7. Remaining acceptance gates
 
-After Vercel permits a new deployment:
+After the deployment quota resets:
 
 1. Deploy the latest PR head.
-2. Verify the frontend home and Better Auth routes.
-3. Verify `/api/v1/health` returns HTTP 200.
-4. Verify `/api/v1/health/ready` returns HTTP 200 and reports PostgreSQL connected.
-5. Run CI against the exact latest PR head and confirm all jobs pass.
-6. If database readiness succeeds, perform the approved read-only Neon schema inspection.
-7. Only then consider merging the hosting configuration to `main` and promoting production.
+2. Confirm backend `/api/v1/health` returns HTTP 200.
+3. Confirm backend `/api/v1/health/ready` returns HTTP 200 with PostgreSQL connected.
+4. Confirm Better Auth and frontend routes still return expected responses.
+5. Run and pass CI on the exact current PR head.
+6. Run the approved read-only Neon schema inspection.
+7. Merge and promote only after all relevant gates pass.
 
-Do not claim the backend, Neon connection, or complete marketplace API is live until the relevant checks have passed. The Express API currently contains health/readiness routes only; domain API and backend authentication parity remain future implementation work.
+The Express API currently provides health/readiness routes only. Backend authentication/session parity and the marketplace domain endpoints are not yet implemented. The frontend/backend language alignment with the original JavaScript specification is also a separate outstanding task; the repository currently uses TypeScript/TSX.
