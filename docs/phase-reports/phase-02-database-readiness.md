@@ -26,9 +26,9 @@ The GitHub Actions workflow is configured to:
 4. Start the API with the CI-only local database TLS override.
 5. Verify liveness, database-backed readiness and CORS preflight.
 6. Assert production configuration rejects disabled database TLS.
-6. Build the frontend.
+7. Build the frontend.
 
-**CI status:** The latest branch commit has a CI run queued/running; it is not yet verified. Do not treat this increment as verified until the run is green.
+**CI status:** The final implementation commit (`802b20d40c1826117679687a69b2167d6a3edc6d`) passed GitHub Actions run [50836664434](https://github.com/manyusialphonce/agricultural-market-prices-platform/actions/runs/50836664434), including frozen workspace install, backend typecheck/build, production TLS guard, PostgreSQL-backed readiness/CORS smoke tests, and frontend production build.
 
 ## Not changed / not claimed
 
@@ -40,11 +40,15 @@ The GitHub Actions workflow is configured to:
 - No transactional email provider has been configured.
 - Farmer, buyer and administrator end-to-end auth journeys have not been revalidated in this increment.
 
+## Neon deployment configuration
+
+The database provider is confirmed as Neon. API runtime should use the pooled connection URL (hostname contains `-pooler`); schema migrations should use a separate direct connection URL (hostname without `-pooler`). Both remain server-only secrets. The backend TLS policy verifies certificates and hostnames by default. Do not share credentials in chat, commits, or pull-request comments.
+
 ## Required deployment decision before schema/auth cutover
 
-The repository does not establish which PostgreSQL provider backs the deployed application, whether its database contains production records, or which CA/TLS policy the provider requires. Before the next migration step, confirm:
+Neon is confirmed as the provider, but the repository does not establish the exact Neon project/branch, deployment environment, current production data state, or frontend/API origins. Before the next migration step, confirm:
 
-- PostgreSQL provider and deployment environment (preview/staging/production).
+- Neon project/branch and deployment environment (preview/staging/production); confirm whether preview and production use separate Neon branches.
 - Whether existing users, sessions, listings, requests, orders or other records must be preserved (assume yes until explicitly confirmed otherwise).
 - Provider TLS requirements and CA chain; supply its CA through server-only `DATABASE_CA_CERT` if required.
 - Which frontend and API origins will be used in production.
