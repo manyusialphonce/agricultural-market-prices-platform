@@ -70,7 +70,7 @@ The frontend's Better Auth/Drizzle integration remains authoritative until a sch
 
 ## Vercel runtime
 
-The existing Vercel project uses two Vercel Services uses the compiled CommonJS entrypoint:
+The existing Vercel project runs the frontend and backend as two Vercel Services. The backend uses a compiled CommonJS entrypoint:
 
 - The backend service root is `backend/`.
 - Its service build command is `pnpm build`, which compiles `src/` into `dist/`.
