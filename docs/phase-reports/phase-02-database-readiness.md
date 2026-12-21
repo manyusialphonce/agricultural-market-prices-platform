@@ -11,6 +11,8 @@
 - Explicitly prohibited `DATABASE_SSL=disable` when `NODE_ENV=production`.
 - Added a real readiness probe that executes `SELECT 1` and returns HTTP 503 when the database is missing or unavailable.
 - Updated the backend environment example with database/TLS settings.
+- Replaced the registration action's unbounded all-users scan with indexed email and phone lookups.
+- Removed sensitive auth error detail from application logs and stopped logging password-reset URLs/tokens.
 - Updated CI to start a disposable PostgreSQL 16 service and exercise the backend readiness endpoint against it.
 - Preserved the existing frontend Better Auth and Drizzle implementation; no user/session schema was duplicated and no live data was modified.
 
@@ -22,9 +24,10 @@ The GitHub Actions workflow is configured to:
 3. Start PostgreSQL 16 as an isolated CI service.
 4. Start the API with the CI-only local database TLS override.
 5. Verify liveness, database-backed readiness and CORS preflight.
+6. Assert production configuration rejects disabled database TLS.
 6. Build the frontend.
 
-**CI status:** Pending the workflow run for this pull request. Do not treat this increment as verified until the run is green.
+**CI status:** The latest branch commit has a CI run queued/running; it is not yet verified. Do not treat this increment as verified until the run is green.
 
 ## Not changed / not claimed
 
