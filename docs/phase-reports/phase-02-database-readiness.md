@@ -26,9 +26,9 @@ The GitHub Actions workflow is configured to:
 4. Start the API with the CI-only local database TLS override.
 5. Verify liveness, database-backed readiness and CORS preflight.
 6. Assert production configuration rejects disabled database TLS.
-6. Build the frontend.
+7. Build the frontend.
 
-**CI status:** The latest branch commit has a CI run queued/running; it is not yet verified. Do not treat this increment as verified until the run is green.
+**CI status:** The final implementation commit (`802b20d40c1826117679687a69b2167d6a3edc6d`) passed GitHub Actions run [50836664434](https://github.com/manyusialphonce/agricultural-market-prices-platform/actions/runs/50836664434), including frozen workspace install, backend typecheck/build, production TLS guard, PostgreSQL-backed readiness/CORS smoke tests, and frontend production build.
 
 ## Not changed / not claimed
 
@@ -46,7 +46,7 @@ The database provider is confirmed as Neon. API runtime should use the pooled co
 
 ## Required deployment decision before schema/auth cutover
 
-The repository does not establish which PostgreSQL provider backs the deployed application, whether its database contains production records, or which CA/TLS policy the provider requires. Before the next migration step, confirm:
+Neon is confirmed as the provider, but the repository does not establish the exact Neon project/branch, deployment environment, current production data state, or frontend/API origins. Before the next migration step, confirm:
 
 - Neon project/branch and deployment environment (preview/staging/production); confirm whether preview and production use separate Neon branches.
 - Whether existing users, sessions, listings, requests, orders or other records must be preserved (assume yes until explicitly confirmed otherwise).
