@@ -59,3 +59,20 @@ The frontend's legacy Better Auth/Drizzle integration remains authoritative
 until a schema-preserving migration and backend authentication parity are
 implemented and verified. Do not run the legacy schema bootstrap or demo seed
 against a production database.
+
+
+## Neon PostgreSQL deployment
+
+For Neon deployments configure two server-only secrets:
+
+- `DATABASE_URL`: the **pooled** Neon connection string (hostname contains
+  `-pooler`) for API runtime traffic.
+- `DATABASE_URL_UNPOOLED`: the **direct** Neon connection string (hostname
+  does not contain `-pooler`) reserved for schema migrations and operations
+  that require a stable PostgreSQL session.
+
+Use the connection strings from Neon Console → Connect. Keep TLS certificate
+and hostname verification enabled. Do not put either URL in a
+`NEXT_PUBLIC_*` variable, commit it, or paste credentials into issues/PRs.
+Do not run migrations against the production branch until the current schema
+has been inspected and a recoverable backup/restore point has been confirmed.
