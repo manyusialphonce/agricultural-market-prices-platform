@@ -73,3 +73,11 @@ The local Docker Compose database is disposable development infrastructure and i
 The frontend's legacy Better Auth/Drizzle integration remains authoritative until a schema-preserving migration and backend authentication parity are implemented and verified. Do not run the legacy schema bootstrap or demo seed against a production/shared database. Do not assume the current backend has domain migrations or a complete production API.
 
 See [Target Architecture](../docs/architecture/target-architecture.md) and [Frontend–Backend Integration Guide](../docs/api-integration.md).
+
+## Vercel runtime
+
+- Vercel uses `src/index.ts`, which exports the existing Express application as a Node.js Function.
+- Local development continues to use `src/server.ts` and `pnpm dev:backend`.
+- Do not call `app.listen()` from the Vercel entrypoint.
+
+The separate Vercel API project should use Root Directory `backend`, Framework Preset `Express`, Node.js 22.x, and keep files outside the root directory enabled for the root pnpm workspace and lockfile. Configure `DATABASE_URL`, `DATABASE_SSL=verify-full`, `DATABASE_POOL_MAX=3`, `FRONTEND_ORIGIN`, and `NODE_ENV=production` as server-side variables.
