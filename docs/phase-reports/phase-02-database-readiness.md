@@ -7,7 +7,8 @@
 
 - Added a backend-owned PostgreSQL pool in `backend/src/database.ts`.
 - Added PostgreSQL URL validation and bounded connection settings.
-- Enabled verified TLS by default (`DATABASE_SSL=verify-full`).
+- Enabled verified TLS by default (`DATABASE_SSL=verify-full`), with optional private CA support through server-only `DATABASE_CA_CERT`.
+- Stripped connection-string SSL flags that could override the backend's explicit TLS policy and validated pool size bounds.
 - Explicitly prohibited `DATABASE_SSL=disable` when `NODE_ENV=production`.
 - Added a real readiness probe that executes `SELECT 1` and returns HTTP 503 when the database is missing or unavailable.
 - Updated the backend environment example with database/TLS settings.
@@ -45,7 +46,7 @@ The repository does not establish which PostgreSQL provider backs the deployed a
 
 - PostgreSQL provider and deployment environment (preview/staging/production).
 - Whether existing users, sessions, listings, requests, orders or other records must be preserved (assume yes until explicitly confirmed otherwise).
-- Provider TLS requirements and CA chain, if a custom CA is required.
+- Provider TLS requirements and CA chain; supply its CA through server-only `DATABASE_CA_CERT` if required.
 - Which frontend and API origins will be used in production.
 
 Until those facts are known, do not run the legacy `frontend/scripts/apply-schema.mjs`, the demo seeder, or any migration against a real database. Keep legacy auth/database code in place until backend parity and rollback are proven.
