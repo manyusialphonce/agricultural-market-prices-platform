@@ -62,6 +62,10 @@ jobs:
       - name: Build backend
         run: pnpm --filter @agri/backend build
 
+      - name: Verify production rejects disabled database TLS
+        run: |
+          NODE_ENV=production DATABASE_URL=postgresql://postgres:postgres@localhost:5432/agri_test DATABASE_SSL=disable node --input-type=module -e "import('./backend/dist/database.js').then(({ getDatabasePool }) => { try { getDatabasePool(); process.exit(1); } catch (error) { if (!String(error).includes('not allowed in production')) throw error; } })"
+
       - name: Smoke test backend health and CORS
         run: |
           PORT=4000 FRONTEND_ORIGIN=http://localhost:3000 DATABASE_URL=postgresql://postgres:postgres@localhost:5432/agri_test DATABASE_SSL=disable node backend/dist/server.js > /tmp/agri-api.log 2>&1 &
