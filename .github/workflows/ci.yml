@@ -41,6 +41,14 @@ jobs:
         # Temporary until the workspace lockfile is regenerated and committed.
         run: pnpm install --no-frozen-lockfile
 
+      - name: Upload generated workspace lockfile
+        uses: actions/upload-artifact@v4
+        with:
+          name: workspace-pnpm-lockfile
+          path: pnpm-lock.yaml
+          if-no-files-found: error
+          retention-days: 1
+
       - name: Typecheck backend
         run: pnpm --filter @agri/backend typecheck
 
