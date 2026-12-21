@@ -33,12 +33,14 @@ type FormState = {
 
 type Errors = Partial<Record<keyof FormState | 'role' | 'form', string>>
 
+const ROLE_OPTIONS = [
+  { value: 'farmer', title: 'Farmer', description: 'I sell agricultural produce.', Icon: Sprout },
+  { value: 'buyer', title: 'Buyer', description: 'I buy agricultural produce.', Icon: ShoppingBasket },
+] as const
+
 const COPY: Record<
   RegRole,
   {
-    eyebrow: string
-    title: string
-    lead: string
     submit: string
     cropsLegend: string
     cropsHint: string
@@ -47,9 +49,6 @@ const COPY: Record<
   }
 > = {
   farmer: {
-    eyebrow: 'Farmer registration',
-    title: 'Create your farmer account',
-    lead: 'Tell us where you farm and what you sell. You will be able to list produce for buyers and respond to their requests.',
     submit: 'Create farmer account',
     cropsLegend: 'Crops you grow',
     cropsHint: 'Choose the crops you grow or sell most often.',
@@ -57,9 +56,6 @@ const COPY: Record<
     toast: 'Farmer account created — welcome to ShambaPulse',
   },
   buyer: {
-    eyebrow: 'Buyer registration',
-    title: 'Create your buyer account',
-    lead: 'Tell us where you buy from and what you source. You will be able to browse verified farmers and place purchase requests.',
     submit: 'Create buyer account',
     cropsLegend: 'Commodities you buy',
     cropsHint: 'Choose the commodities you source most often.',
@@ -145,151 +141,204 @@ export function RegisterForm({ initialRole = 'farmer' }: { initialRole?: RegRole
   }
 
   return (
-    <div>
-      <p className="text-xs font-semibold tracking-[0.14em] text-primary uppercase">{copy.eyebrow}</p>
-      <h1 className="mt-2 font-display text-3xl leading-tight font-extrabold tracking-tight text-foreground">
-        {copy.title}
-      </h1>
-      <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{copy.lead}</p>
-
-      <div role="radiogroup" aria-label="Account type" className="mt-5 grid grid-cols-2 gap-2">
-        {(['farmer', 'buyer'] as const).map((option) => {
-          const selected = role === option
-          const Icon = option === 'farmer' ? Sprout : ShoppingBasket
-          return (
-            <button
-              key={option}
-              type="button"
-              role="radio"
-              aria-checked={selected}
-              onClick={() => chooseRole(option)}
-              className={cn(
-                'flex items-center gap-2.5 rounded-xl border px-3.5 py-3 text-left text-[13px] transition-colors focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/40',
-                selected
-                  ? 'border-primary bg-brand-soft text-primary'
-                  : 'border-border bg-card text-muted-foreground hover:border-ring/50 hover:text-foreground'
-              )}
-            >
-              <Icon className="size-4 shrink-0" aria-hidden="true" />
-              <span>
-                <span className="block font-semibold">{option === 'farmer' ? 'I sell produce' : 'I buy produce'}</span>
-                <span className="block text-xs text-muted-foreground">
-                  {option === 'farmer' ? 'Farmer account' : 'Buyer account'}
-                </span>
-              </span>
-            </button>
-          )
-        })}
-      </div>
-
-      <form onSubmit={handleSubmit} noValidate className="mt-5 flex flex-col gap-4">
-        <div className="grid gap-4 sm:grid-cols-2">
-          <FormField id="fullName" label="Full name" error={errors.fullName}>
-            <Input
-              id="fullName"
-              name="fullName"
-              autoComplete="name"
-              value={form.fullName}
-              onChange={(event) => update('fullName', event.target.value)}
-              placeholder="e.g. Amina Mwakyusa"
-              aria-invalid={Boolean(errors.fullName) || undefined}
-              aria-describedby={errors.fullName ? 'fullName-error' : undefined}
-              className="h-10 px-3 text-sm"
-            />
-          </FormField>
-
-          <FormField id="phone" label="Phone number" error={errors.phone}>
-            <Input
-              id="phone"
-              name="phone"
-              type="tel"
-              inputMode="tel"
-              autoComplete="tel"
-              value={form.phone}
-              onChange={(event) => update('phone', event.target.value)}
-              placeholder="0754 218 640"
-              aria-invalid={Boolean(errors.phone) || undefined}
-              aria-describedby={errors.phone ? 'phone-error' : undefined}
-              className="h-10 px-3 text-sm"
-            />
-          </FormField>
-        </div>
-
-        <FormField id="email" label="Email address" error={errors.email}>
-          <Input
-            id="email"
-            name="email"
-            type="email"
-            autoComplete="email"
-            value={form.email}
-            onChange={(event) => update('email', event.target.value)}
-            placeholder="amina.mwakyusa@example.co.tz"
-            aria-invalid={Boolean(errors.email) || undefined}
-            aria-describedby={errors.email ? 'email-error' : undefined}
-            className="h-10 px-3 text-sm"
-          />
-        </FormField>
-
-        <FormField
-          id="password"
-          label="Password"
-          error={errors.password}
-          hint="At least 8 characters, including a letter and a number."
+    <section
+      aria-labelledby="register-heading"
+      className="rounded-2xl border border-border bg-card p-5 text-card-foreground shadow-[0_1px_2px_rgba(15,23,42,0.04),0_24px_48px_-24px_rgba(15,23,42,0.22)] sm:p-7"
+    >
+      <header>
+        <p className="text-xs font-semibold tracking-[0.14em] text-primary uppercase">Create an account</p>
+        <h1
+          id="register-heading"
+          className="mt-2 font-display text-2xl leading-tight font-extrabold tracking-tight text-foreground text-balance sm:text-3xl"
         >
-          <PasswordInput
+          Join ShambaPulse
+        </h1>
+        <p className="mt-2 text-sm leading-relaxed text-muted-foreground text-pretty">
+          One account to sell your harvest or source produce. Choose how you will use the marketplace, then add
+          your details.
+        </p>
+      </header>
+
+      <form onSubmit={handleSubmit} noValidate className="mt-6 flex flex-col gap-5">
+        <fieldset className="min-w-0">
+          <legend className="text-[13px] font-medium text-foreground">Register as</legend>
+          <div className="mt-2 grid gap-2.5 sm:grid-cols-2">
+            {ROLE_OPTIONS.map((option) => {
+              const selected = role === option.value
+              const isFarmer = option.value === 'farmer'
+              const Icon = option.Icon
+              return (
+                <label
+                  key={option.value}
+                  className={cn(
+                    'group relative flex cursor-pointer items-start gap-3 rounded-xl border p-3.5 transition-colors has-focus-visible:ring-3 has-focus-visible:ring-ring/40',
+                    selected
+                      ? isFarmer
+                        ? 'border-primary bg-brand-soft'
+                        : 'border-info bg-info-soft'
+                      : 'border-border bg-card hover:border-ring/50 hover:bg-muted/40'
+                  )}
+                >
+                  <input
+                    type="radio"
+                    name="role"
+                    value={option.value}
+                    checked={selected}
+                    onChange={() => chooseRole(option.value)}
+                    className="sr-only"
+                  />
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      'mt-px inline-flex size-9 shrink-0 items-center justify-center rounded-lg border bg-card',
+                      selected
+                        ? isFarmer
+                          ? 'border-primary/25 text-primary'
+                          : 'border-info/25 text-info'
+                        : 'border-border text-muted-foreground group-hover:text-foreground'
+                    )}
+                  >
+                    <Icon className="size-4" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm leading-5 font-semibold text-foreground">{option.title}</span>
+                    <span className="mt-0.5 block text-xs leading-relaxed text-muted-foreground">
+                      {option.description}
+                    </span>
+                  </span>
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      'mt-px inline-flex size-4 shrink-0 items-center justify-center rounded-full border-2 bg-card transition-colors',
+                      selected ? (isFarmer ? 'border-primary' : 'border-info') : 'border-input'
+                    )}
+                  >
+                    {selected && <span className={cn('size-2 rounded-full', isFarmer ? 'bg-primary' : 'bg-info')} />}
+                  </span>
+                </label>
+              )
+            })}
+          </div>
+          {errors.role && (
+            <p role="alert" className="mt-1.5 text-xs text-destructive">
+              {errors.role}
+            </p>
+          )}
+        </fieldset>
+
+        <div className="flex flex-col gap-4 border-t border-border pt-5">
+          <h2 className="text-[13px] font-medium text-foreground">Personal information</h2>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <FormField id="fullName" label="Full name" error={errors.fullName}>
+              <Input
+                id="fullName"
+                name="fullName"
+                autoComplete="name"
+                value={form.fullName}
+                onChange={(event) => update('fullName', event.target.value)}
+                placeholder="e.g. Amina Mwakyusa"
+                aria-invalid={Boolean(errors.fullName) || undefined}
+                aria-describedby={errors.fullName ? 'fullName-error' : undefined}
+                className="h-10 px-3 text-sm"
+              />
+            </FormField>
+
+            <FormField id="phone" label="Phone number" error={errors.phone}>
+              <Input
+                id="phone"
+                name="phone"
+                type="tel"
+                inputMode="tel"
+                autoComplete="tel"
+                value={form.phone}
+                onChange={(event) => update('phone', event.target.value)}
+                placeholder="0754 218 640"
+                aria-invalid={Boolean(errors.phone) || undefined}
+                aria-describedby={errors.phone ? 'phone-error' : undefined}
+                className="h-10 px-3 text-sm"
+              />
+            </FormField>
+          </div>
+
+          <FormField id="email" label="Email address" error={errors.email}>
+            <Input
+              id="email"
+              name="email"
+              type="email"
+              autoComplete="email"
+              value={form.email}
+              onChange={(event) => update('email', event.target.value)}
+              placeholder="amina.mwakyusa@example.co.tz"
+              aria-invalid={Boolean(errors.email) || undefined}
+              aria-describedby={errors.email ? 'email-error' : undefined}
+              className="h-10 px-3 text-sm"
+            />
+          </FormField>
+
+          <FormField
             id="password"
-            value={form.password}
-            onChange={(value) => update('password', value)}
-            placeholder="Create a password"
-            autoComplete="new-password"
-            invalid={Boolean(errors.password)}
-            describedBy={errors.password ? 'password-error' : 'password-hint'}
-          />
-        </FormField>
-
-        <div className="grid gap-4 sm:grid-cols-2">
-          <FormField id="regionId" label="Region" error={errors.regionId}>
-            <NativeSelect
-              id="regionId"
-              value={form.regionId}
-              onChange={(event) => {
-                setForm((prev) => ({ ...prev, regionId: event.target.value, district: '' }))
-                setErrors((prev) => ({ ...prev, regionId: undefined, district: undefined }))
-              }}
-              aria-invalid={Boolean(errors.regionId) || undefined}
-              aria-describedby={errors.regionId ? 'regionId-error' : undefined}
-              className="h-10"
-            >
-              <option value="">Select region</option>
-              {REGIONS.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.name}
-                </option>
-              ))}
-            </NativeSelect>
+            label="Password"
+            error={errors.password}
+            hint="At least 8 characters, including a letter and a number."
+          >
+            <PasswordInput
+              id="password"
+              value={form.password}
+              onChange={(value) => update('password', value)}
+              placeholder="Create a password"
+              autoComplete="new-password"
+              invalid={Boolean(errors.password)}
+              describedBy={errors.password ? 'password-error' : 'password-hint'}
+            />
           </FormField>
 
-          <FormField id="district" label="District" error={errors.district}>
-            <NativeSelect
-              id="district"
-              value={form.district}
-              onChange={(event) => update('district', event.target.value)}
-              disabled={!region}
-              aria-invalid={Boolean(errors.district) || undefined}
-              aria-describedby={errors.district ? 'district-error' : undefined}
-              className="h-10 disabled:bg-muted"
-            >
-              <option value="">{region ? 'Select district' : 'Select a region first'}</option>
-              {region?.districts.map((district) => (
-                <option key={district} value={district}>
-                  {district}
-                </option>
-              ))}
-            </NativeSelect>
-          </FormField>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <FormField id="regionId" label="Region" error={errors.regionId}>
+              <NativeSelect
+                id="regionId"
+                value={form.regionId}
+                onChange={(event) => {
+                  setForm((prev) => ({ ...prev, regionId: event.target.value, district: '' }))
+                  setErrors((prev) => ({ ...prev, regionId: undefined, district: undefined }))
+                }}
+                aria-invalid={Boolean(errors.regionId) || undefined}
+                aria-describedby={errors.regionId ? 'regionId-error' : undefined}
+                className="h-10"
+              >
+                <option value="">Select region</option>
+                {REGIONS.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.name}
+                  </option>
+                ))}
+              </NativeSelect>
+            </FormField>
+
+            <FormField id="district" label="District" error={errors.district}>
+              <NativeSelect
+                id="district"
+                value={form.district}
+                onChange={(event) => update('district', event.target.value)}
+                disabled={!region}
+                aria-invalid={Boolean(errors.district) || undefined}
+                aria-describedby={errors.district ? 'district-error' : undefined}
+                className="h-10 disabled:bg-muted"
+              >
+                <option value="">{region ? 'Select district' : 'Select a region first'}</option>
+                {region?.districts.map((district) => (
+                  <option key={district} value={district}>
+                    {district}
+                  </option>
+                ))}
+              </NativeSelect>
+            </FormField>
+          </div>
         </div>
 
-        <fieldset>
+        <div className="h-px bg-border" aria-hidden="true" />
+
+        <fieldset className="min-w-0">
           <legend className="flex items-center gap-2 text-[13px] font-medium text-foreground">
             {role === 'farmer' ? (
               <Sprout className="size-4 text-primary" aria-hidden="true" />
@@ -353,7 +402,7 @@ export function RegisterForm({ initialRole = 'farmer' }: { initialRole?: RegRole
           </p>
         )}
 
-        <Button type="submit" disabled={submitting} className="mt-1 h-11 w-full rounded-xl text-[15px]">
+        <Button type="submit" disabled={submitting} className="h-11 w-full rounded-xl text-[15px]">
           {submitting ? (
             <>
               <Loader2 className="size-4 animate-spin" aria-hidden="true" />
@@ -368,12 +417,12 @@ export function RegisterForm({ initialRole = 'farmer' }: { initialRole?: RegRole
         </Button>
       </form>
 
-      <p className="mt-6 text-center text-sm text-muted-foreground">
+      <p className="mt-6 border-t border-border pt-5 text-center text-sm text-muted-foreground">
         Already have an account?{' '}
         <Link href="/login" className="font-medium text-primary underline-offset-4 hover:underline">
           Sign in
         </Link>
       </p>
-    </div>
+    </section>
   )
 }

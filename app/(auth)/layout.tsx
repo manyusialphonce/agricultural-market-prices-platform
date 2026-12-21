@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { ArrowLeft, Check } from 'lucide-react'
 import { Brand } from '@/components/brand'
 import { ThemeToggle } from '@/components/theme-toggle'
+import { AuthContainer } from '@/components/auth/auth-container'
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -23,7 +24,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
         </div>
 
         <main className="flex flex-1 items-center justify-center py-8">
-          <div className="w-full max-w-[420px]">{children}</div>
+          <AuthContainer>{children}</AuthContainer>
         </main>
 
         <p className="text-center text-xs leading-relaxed text-muted-foreground lg:text-left">
