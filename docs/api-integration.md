@@ -1,26 +1,25 @@
 # Frontend–Backend Integration Guide
 
-This guide describes how the Next.js frontend will communicate with the Node.js REST API after the separation is implemented.
+## Current status
 
-## 1. Local development
+The repository now has separate `frontend/` and `backend/` workspace packages. The frontend has a centralized API request helper at `frontend/lib/api-client.ts`. The Express backend currently exposes health endpoints only. Business features and authentication have **not** yet been migrated to the REST API.
 
-Run the applications independently:
+## Local development
 
 - Frontend: `http://localhost:3000`
 - Backend API: `http://localhost:4000`
-- API health endpoint: `http://localhost:4000/api/v1/health`
+- Liveness: `GET http://localhost:4000/api/v1/health`
+- Readiness placeholder: `GET http://localhost:4000/api/v1/health/ready`
 
-The ports are proposed defaults and may be changed through environment configuration.
+The readiness response currently states that the database is not integrated. It is not a database health check.
 
-## 2. Environment variables
+## Environment variables
 
 ### frontend/.env.local
 
 ```env
 NEXT_PUBLIC_API_BASE_URL=http://localhost:4000
 ```
-
-Only the public API origin belongs in a `NEXT_PUBLIC_*` variable. Never place database credentials, private API keys or authentication signing secrets in the frontend environment.
 
 ### backend/.env
 
@@ -31,111 +30,73 @@ FRONTEND_ORIGIN=http://localhost:3000
 DATABASE_URL=postgresql://USER:PASSWORD@HOST:5432/DATABASE
 ```
 
-Use real local credentials in an ignored environment file. Commit only a sanitized `.env.example`; never commit populated secrets.
+Copy `frontend/.env.example` and `backend/.env.example` to the corresponding local environment files. Never commit populated secrets. Never expose database credentials or private keys through `NEXT_PUBLIC_*` variables.
 
-## 3. Request flow
+## Request flow
 
 ```text
-User's browser
-    |
-    v
-Next.js frontend (localhost:3000)
-    |
-    | HTTPS/JSON request to /api/v1/...
-    v
-Node.js Express API (localhost:4000)
-    |
-    | Drizzle ORM
-    v
-PostgreSQL
+Browser
+  -> Next.js frontend (localhost:3000)
+  -> REST request /api/v1/* (localhost:4000)
+  -> Express backend
+  -> PostgreSQL (after backend database integration is completed)
 ```
 
-The frontend sends requests and renders responses. The backend authenticates the request, validates input, checks permissions, applies business rules and reads/writes PostgreSQL.
+The backend must authenticate requests, validate input, authorize the user and resource, apply business rules, and access PostgreSQL. The frontend is responsible for presenting forms and API responses; it is not a security boundary.
 
-## 4. Centralized frontend API client
+## Using the frontend API client
 
-Create one API client (for example, `frontend/src/lib/api-client.ts`) rather than scattering raw fetch calls throughout pages.
-
-Illustrative browser-side example:
+Import `apiRequest` from `@/lib/api-client`:
 
 ```ts
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
+type HealthResponse = {
+  data: {
+    service: string;
+    status: "ok" | "ready";
+    timestamp?: string;
+  };
+};
 
-export async function apiRequest<T>(
-  path: string,
-  init: RequestInit = {},
-): Promise<T> {
-  if (!API_BASE_URL) {
-    throw new Error("NEXT_PUBLIC_API_BASE_URL is not configured");
-  }
-
-  const response = await fetch(
-    `${API_BASE_URL}/api/v1${path}`,
-    {
-      ...init,
-      credentials: "include",
-      headers: {
-        "Content-Type": "application/json",
-        ...init.headers,
-      },
-    },
-  );
-
-  if (!response.ok) {
-    const body = await response.json().catch(() => null);
-    throw new Error(body?.error?.message ?? `API request failed: ${response.status}`);
-  }
-
-  return response.json() as Promise<T>;
-}
+const health = await apiRequest<HealthResponse>("/health");
 ```
 
-This is an integration pattern, not a claim that the API client or backend endpoint has already been implemented. Add typed response schemas from `packages/contracts` when that package is established.
-
-## 5. Example feature request
-
-After the backend endpoint is implemented, the frontend can request market prices:
+For a JSON mutation:
 
 ```ts
-const prices = await apiRequest<MarketPrice[]>("/market-prices?commodityId=maize");
+await apiRequest("/example-resource", {
+  method: "POST",
+  body: JSON.stringify({ value: "example" }),
+});
 ```
 
-The backend endpoint is responsible for:
-1. Validating query parameters.
-2. Applying region, market, commodity, date and price-type filters.
-3. Reading approved observations from PostgreSQL.
-4. Returning provenance and verification metadata.
-5. Returning a documented JSON response.
+These examples show the integration convention. Only the health route currently exists; `/example-resource` is not an implemented endpoint.
 
-Do not recreate market-price business logic in the frontend.
+## Authentication and browser cookies
 
-## 6. Authentication and cookies
+The current repository uses Better Auth with Next.js-specific integration. It must not be moved mechanically into Express. Before migration, design and test the session model end to end.
 
-The current repository uses Better Auth with Next.js-specific integration. It must not be moved mechanically into Express.
-
-Before migration, choose and test the backend session integration. For browser sessions:
-- Set session cookies as HttpOnly and Secure in production.
-- Configure SameSite based on whether frontend and API are same-site or cross-site.
-- Set exact allowed CORS origins and `credentials: true` when cookie credentials are used.
+For cookie-based browser sessions:
+- Use HttpOnly and Secure cookies in production.
+- Set SameSite based on the actual deployment topology.
+- Configure exact allowed CORS origins and credential handling.
 - Add CSRF protection for state-changing cookie-authenticated requests.
-- Verify login, logout, refresh/session expiry and password reset across both applications.
-- Enforce roles and resource ownership in backend middleware/services, not only in Next.js layouts.
+- Test login, logout, expiry, password reset and session revocation.
+- Enforce roles and resource ownership in backend middleware/services.
 
-If frontend and API are deployed on different sites, cookie policy and browser third-party-cookie restrictions must be evaluated before choosing this approach. A same-site deployment such as separate subdomains is generally easier to operate.
+A same-site deployment (for example, frontend and API on controlled subdomains of one domain) is generally easier to secure than unrelated cross-site origins.
 
-## 7. First API endpoints to implement
+## Initial API backlog
 
 | Method | Endpoint | Purpose |
 |---|---|---|
-| GET | `/api/v1/health` | Service health |
 | GET | `/api/v1/commodities` | List active commodities |
 | GET | `/api/v1/markets` | Search markets |
 | GET | `/api/v1/market-prices` | Query approved price observations |
 | GET | `/api/v1/market-prices/history` | Historical observations |
-| POST | `/api/v1/market-prices` | Submit an observation (authorized collector/admin) |
-| POST | `/api/v1/market-prices/:id/verify` | Verify/reject observation (authorized reviewer) |
+| POST | `/api/v1/market-prices` | Submit an observation |
+| POST | `/api/v1/market-prices/:id/verify` | Verify or reject an observation |
 | GET | `/api/v1/listings` | Browse marketplace listings |
 | POST | `/api/v1/listings` | Create farmer listing |
-| POST | `/api/v1/purchase-requests` | Buyer purchase request |
+| POST | `/api/v1/purchase-requests` | Submit buyer purchase request |
 
-These are proposed contracts; endpoint behavior and schemas must be specified and tested before frontend integration.
+These are planned endpoints, not implemented routes. Define schemas, authorization rules, status codes and OpenAPI documentation before connecting each frontend feature.

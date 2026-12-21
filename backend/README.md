@@ -1,18 +1,29 @@
 # Backend API
 
-This folder is reserved for the separately deployable Node.js + TypeScript REST API.
+The backend is a separately deployable Node.js + TypeScript REST API built with Express.
 
-## Planned stack
-- Node.js
-- TypeScript
-- Express
-- PostgreSQL
-- Drizzle ORM
-- Zod for request validation
-- OpenAPI for API documentation
-- Vitest or Jest for automated tests
+## Current foundation
 
-## Planned module boundaries
+Implemented:
+- Express application and HTTP server entry point.
+- Environment loading with dotenv.
+- Explicit CORS allow-list from `FRONTEND_ORIGIN`.
+- JSON request parsing with a 1 MB body limit.
+- `GET /api/v1/health` liveness endpoint.
+- `GET /api/v1/health/ready` readiness placeholder.
+- TypeScript build and type-check scripts.
+- Shared API contract package at `packages/contracts`.
+
+Not implemented yet:
+- PostgreSQL connection owned by this API.
+- Authentication/session issuance and authorization middleware.
+- Domain REST endpoints for users, commodities, markets, price observations, listings and orders.
+- Database migrations and backend integration tests.
+
+The existing Next.js application still contains legacy Server Actions, Better Auth integration and direct Drizzle database access. These are intentionally retained during the transition and must be migrated feature by feature. Do not treat the backend foundation as a completed production API.
+
+## Planned modules
+
 - `auth`: registration, login, sessions, password reset and role enforcement
 - `users`: farmer, buyer, administrator and data-collector profiles
 - `commodities`: commodity catalogue and units
@@ -24,8 +35,11 @@ This folder is reserved for the separately deployable Node.js + TypeScript REST 
 - `notifications`: in-app notifications
 - `reports`: administrative and operational reporting
 
-## Current status
+## Local setup
 
-The API has not yet been implemented. The existing application still contains Next.js Server Actions and direct Drizzle access. This README defines the intended boundary only; it does not represent a running backend.
+1. Copy `.env.example` to `.env`.
+2. Set `PORT`, `FRONTEND_ORIGIN` and a valid `DATABASE_URL` (database integration is not wired yet).
+3. Install workspace dependencies from the repository root.
+4. Run `pnpm dev:backend`.
 
 See [Target Architecture](../docs/architecture/target-architecture.md) and [Frontend–Backend Integration Guide](../docs/api-integration.md).
