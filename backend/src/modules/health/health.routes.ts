@@ -1,6 +1,6 @@
-import { Router } from "express";
+import { Router, type Router as ExpressRouter } from "express";
 
-export const healthRouter = Router();
+export const healthRouter: ExpressRouter = Router();
 
 // Readiness is intentionally separate from liveness. Database readiness will
 // be added when PostgreSQL ownership is migrated from the Next.js app.
