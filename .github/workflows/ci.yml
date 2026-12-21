@@ -7,6 +7,7 @@ on:
   push:
     branches:
       - main
+      - architecture/frontend-backend-workspace
 
 permissions:
   contents: read
@@ -24,6 +25,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
@@ -37,14 +40,37 @@ jobs:
           cache: pnpm
 
       - name: Install dependencies
-        # Temporary until the workspace lockfile is regenerated and committed.
-        run: pnpm install --no-frozen-lockfile
+        run: pnpm install --frozen-lockfile
 
       - name: Typecheck backend
         run: pnpm --filter @agri/backend typecheck
 
       - name: Build backend
         run: pnpm --filter @agri/backend build
+
+      - name: Smoke test backend health and CORS
+        run: |
+          PORT=4000 FRONTEND_ORIGIN=http://localhost:3000 node backend/dist/server.js > /tmp/agri-api.log 2>&1 &
+          API_PID=$!
+          trap 'kill "$API_PID" 2>/dev/null || true' EXIT
+
+          for attempt in $(seq 1 20); do
+            if curl --silent --fail http://127.0.0.1:4000/api/v1/health > /tmp/agri-health.json; then
+              break
+            fi
+            sleep 1
+          done
+
+          node -e "const r=require('/tmp/agri-health.json'); if(r?.data?.status!=='ok') process.exit(1)"
+          curl --silent --show-error --fail http://127.0.0.1:4000/api/v1/health/ready > /tmp/agri-ready.json
+          node -e "const r=require('/tmp/agri-ready.json'); if(r?.data?.status!=='ready') process.exit(1)"
+
+          curl --silent --show-error --output /dev/null --dump-header /tmp/agri-cors.headers \
+            --request OPTIONS \
+            --header 'Origin: http://localhost:3000' \
+            --header 'Access-Control-Request-Method: GET' \
+            http://127.0.0.1:4000/api/v1/health
+          grep -qi '^access-control-allow-origin: http://localhost:3000' /tmp/agri-cors.headers
 
       - name: Build frontend
         run: pnpm --filter @agri/frontend build

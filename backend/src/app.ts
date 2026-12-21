@@ -1,8 +1,8 @@
 import cors from "cors";
-import express from "express";
+import express, { type Express } from "express";
 import { healthRouter } from "./modules/health/health.routes.js";
 
-const app = express();
+const app: Express = express();
 
 const allowedOrigins = (process.env.FRONTEND_ORIGIN ?? "http://localhost:3000")
   .split(",")
