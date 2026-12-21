@@ -1,6 +1,6 @@
 # Phase 04 — Vercel Hosting and Runtime Readiness
 
-**Status:** Frontend preview verified; backend runtime remediation prepared; final backend and Neon readiness verification blocked by Vercel deployment rate limit.  
+**Status:** Frontend preview verified; Express runtime remediation committed; backend and Neon readiness remain unverified because Vercel deployment quota is exhausted.  
 **Branch:** `deploy/backend-vercel-serverless`  
 **Pull request:** #14  
 **Date:** 2026-12-21
@@ -22,68 +22,65 @@ The Render deployment proposal was closed. No separate backend Vercel project wa
 
 ## 2. Vercel project configuration
 
-The existing Vercel project was updated to:
-
-- Repository root as the project root (required to read root `vercel.json`).
-- Node.js runtime 22.x.
-- Framework auto-detection at the individual service level.
-- Existing Git repository connection and project domain retained.
-
-Encrypted project environment variables added:
-
-- `DATABASE_SSL=verify-full`
-- `DATABASE_POOL_MAX=3`
-- `FRONTEND_ORIGIN` set to the existing Vercel frontend origin.
-- `BETTER_AUTH_SECRET` generated for Better Auth and stored as an encrypted Vercel variable.
-
-The existing Neon integration-provided `DATABASE_URL` was retained. Its value was not decrypted or copied into source code.
+The existing Vercel project uses the repository root, Node.js 22.x, the existing Git connection and project domain. Encrypted server-side variables include `DATABASE_SSL=verify-full`, `DATABASE_POOL_MAX=3`, `FRONTEND_ORIGIN`, and `BETTER_AUTH_SECRET`. The existing Neon integration-provided `DATABASE_URL` was retained; its value was not decrypted or copied into source code.
 
 ## 3. Verification evidence
 
 ### Verified
 
 - Existing frontend production domain returned HTTP 200 during this audit.
-- Vercel preview frontend returned HTTP 200.
-- Better Auth session endpoint `/api/auth/get-session` returned HTTP 200 with an empty session response.
-- Vercel Services build recognized two services and successfully built the Next.js frontend and Express service entrypoint.
-- The Express TypeScript entrypoint passed Vercel's typecheck/build step.
+- Preview deployment `dpl_2VhCxRsa9EKyJhSrgMqNLPzx4YZw` reached Vercel state `READY`.
+- Preview homepage returned HTTP 200 and rendered the ShambaPulse Next.js application.
+- Vercel recognized both services and completed the Next.js production build and Express TypeScript entrypoint build/typecheck.
+- Earlier inspection of the existing preview confirmed Better Auth's session endpoint returned HTTP 200 with an empty session response.
 
-### Not yet verified
+### Failed / not verified
 
-- Express runtime health endpoint `/api/v1/health`.
-- PostgreSQL readiness endpoint `/api/v1/health/ready`.
-- Neon connectivity and schema inventory.
-- Production deployment of the two-service configuration.
+- Preview `GET /api/v1/health` returned HTTP 500 `FUNCTION_INVOCATION_FAILED`.
+- Preview `GET /api/v1/health/ready` returned HTTP 500 `FUNCTION_INVOCATION_FAILED`; Neon connectivity is therefore not verified.
+- Vercel runtime logs for the backend show `Application exited with code 1`; the platform did not expose a more specific stack trace in the retrieved runtime log.
+- The CI runs triggered during rapid sequential commits were cancelled by workflow concurrency; no successful CI result exists for the latest PR head.
+- No production deployment of the two-service configuration has been verified.
 
-The tested backend preview returned a runtime error because the generated Vercel function could not resolve the `cors` package. The latest repository change declares the backend runtime dependencies at the workspace root as well as in the backend package so Vercel's root-level function dependency tracer can package them. That latest change has not yet received a new Vercel deployment.
+## 4. Runtime remediation committed
 
-## 4. Deployment rate limit
+The backend entrypoint was aligned with Vercel's documented Express module conventions:
 
-After repeated preview builds while diagnosing the serverless runtime, Vercel rejected the latest commit with:
+- `backend/package.json` uses `"type": "module"`.
+- `backend/src/index.ts` exports the Express app as `export default app`.
+- `backend/tsconfig.json` uses `NodeNext` module and module resolution settings to match the existing ESM-style `.js` import specifiers.
+
+These changes are committed on the PR branch. They have **not** been runtime-verified because a new Vercel deployment is currently blocked by the account/project deployment limit. The previously observed runtime exit is not represented as fixed.
+
+## 5. Deployment rate limit
+
+Vercel rejected subsequent preview deployments with:
 
 ```text
-Deployment rate limited — retry in 24 hours.
+Resource is limited — try again in 24 hours
+(more than 100, code: "api-deployments-free-per-day")
 ```
 
-This is a Vercel account/project deployment quota, not a source-code build error. No new Vercel deployment can currently be used to verify the latest root dependency adjustment. Do not repeatedly trigger builds before the rate-limit window resets.
+This is an account/project deployment quota. Do not repeatedly trigger builds before the quota window resets. The existing READY preview is from an earlier commit and does not include the latest ESM entrypoint remediation.
 
-## 5. Database and data safety
+## 6. Database and data safety
 
 - No Neon schema migration was executed.
-- No database seed was executed.
+- No seed operation was executed.
 - No user records or marketplace data were modified.
-- The readiness endpoint could not verify Neon because the Express function failed before request handling.
-- Phase 03 read-only Neon schema inspection remains the required next database step before baseline or domain migrations.
+- Neon readiness remains unverified because the Express function failed before the health/readiness handlers could respond.
+- Phase 03 read-only Neon schema inspection remains the required next database step after backend readiness passes.
 
-## 6. Next verification gate
+## 7. Next verification gate
 
-After the Vercel rate-limit window resets:
+After Vercel permits a new deployment:
 
 1. Deploy the latest PR head.
-2. Verify frontend home and Better Auth routes.
+2. Verify the frontend home and Better Auth routes.
 3. Verify `/api/v1/health` returns HTTP 200.
 4. Verify `/api/v1/health/ready` returns HTTP 200 and reports PostgreSQL connected.
-5. If database readiness succeeds, perform the approved read-only Neon schema inspection.
-6. Only then consider merging the hosting configuration to `main` and promoting the production deployment.
+5. Run CI against the exact latest PR head and confirm all jobs pass.
+6. If database readiness succeeds, perform the approved read-only Neon schema inspection.
+7. Only then consider merging the hosting configuration to `main` and promoting production.
 
-Do not claim the backend or Neon is live until steps 3 and 4 have passed.
+Do not claim the backend, Neon connection, or complete marketplace API is live until the relevant checks have passed. The Express API currently contains health/readiness routes only; domain API and backend authentication parity remain future implementation work.
