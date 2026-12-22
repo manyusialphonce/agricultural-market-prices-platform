@@ -137,6 +137,7 @@ export async function registerAccount(input: {
 export async function loginAccount(input: {
   identifier: string
   password: string
+  rememberMe?: boolean
 }): Promise<ActionResult<{ role: Role; name: string }>> {
   const identifier = (input.identifier ?? '').trim()
   const password = input.password ?? ''
@@ -162,7 +163,10 @@ export async function loginAccount(input: {
   let signedInId: string
   let signedInName: string
   try {
-    const result = await auth.api.signInEmail({ body: { email, password } })
+    const result = await auth.api.signInEmail({
+      body: { email, password, rememberMe: input.rememberMe !== false },
+      headers: await headers(),
+    })
     signedInId = result.user.id
     signedInName = result.user.name
   } catch (error) {
