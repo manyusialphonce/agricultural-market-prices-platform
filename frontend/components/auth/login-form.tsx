@@ -41,7 +41,7 @@ export function LoginForm({ notice }: { notice?: string }) {
 
     setSubmitting(true)
     try {
-      const result = await loginAccount({ identifier: id, password })
+      const result = await loginAccount({ identifier: id, password, rememberMe: remember })
       if (!result.ok) {
         setErrors({ form: result.error })
         return
