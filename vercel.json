@@ -7,9 +7,8 @@
     },
     "backend": {
       "root": "backend/",
-      "entrypoint": "dist/index.js",
-      "framework": "express",
-      "buildCommand": "pnpm build"
+      "entrypoint": "src/index.ts",
+      "framework": "express"
     }
   },
   "rewrites": [
