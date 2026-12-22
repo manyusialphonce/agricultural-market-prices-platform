@@ -12,5 +12,13 @@
     "build:frontend": "pnpm --filter @agri/frontend build",
     "build:backend": "pnpm --filter @agri/backend build",
     "typecheck:backend": "pnpm --filter @agri/backend typecheck"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.6.1",
+    "drizzle-orm": "^0.45.4",
+    "express": "^5.1.0",
+    "pg": "^8.23.1",
+    "zod": "^4.1.12"
   }
 }

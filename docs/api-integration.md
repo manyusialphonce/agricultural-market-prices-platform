@@ -11,7 +11,7 @@ The repository now has separate `frontend/` and `backend/` workspace packages. T
 - Liveness: `GET http://localhost:4000/api/v1/health`
 - Readiness placeholder: `GET http://localhost:4000/api/v1/health/ready`
 
-The readiness response currently states that the database is not integrated. It is not a database health check.
+The readiness endpoint executes a real PostgreSQL `SELECT 1` and returns HTTP 503 if the backend cannot reach its configured database.
 
 ## Environment variables
 
@@ -42,7 +42,7 @@ Browser
   -> PostgreSQL (after backend database integration is completed)
 ```
 
-The backend must authenticate requests, validate input, authorize the user and resource, apply business rules, and access PostgreSQL. The frontend is responsible for presenting forms and API responses; it is not a security boundary.
+In production, the root Vercel Services configuration routes `/api/auth/*` to the existing Next.js Better Auth handler, `/api/*` to the Express backend, and all other routes to the Next.js frontend. The backend must authenticate requests, validate input, authorize the user and resource, apply business rules, and access PostgreSQL. The frontend is responsible for presenting forms and API responses; it is not a security boundary.
 
 ## Using the frontend API client
 

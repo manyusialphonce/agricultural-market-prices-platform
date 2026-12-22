@@ -1,12 +1,11 @@
 # Backend API
 
-The backend is a separately deployable Node.js + TypeScript REST API built with Express.
+The backend is a Node.js + TypeScript REST API built with Express.
 
 ## Current foundation
 
 Implemented:
-- Express application and HTTP server entry point.
-- Environment loading with dotenv.
+- Express application and local HTTP server entry point.
 - Explicit CORS allow-list from `FRONTEND_ORIGIN`.
 - JSON request parsing with a 1 MB body limit.
 - `GET /api/v1/health` liveness endpoint.
@@ -16,11 +15,11 @@ Implemented:
 - Shared API contract package at `packages/contracts`.
 
 Not implemented yet:
-- Authentication/session issuance and authorization middleware.
+- Authentication/session issuance and authorization middleware in Express.
 - Domain REST endpoints for users, commodities, markets, price observations, listings and orders.
 - Versioned database migrations and backend integration tests.
 
-The existing Next.js application still contains legacy Server Actions, Better Auth integration and direct Drizzle database access. These are intentionally retained during the transition and must be migrated feature by feature. Do not treat the backend foundation as a completed production API.
+The existing Next.js application still contains Better Auth, Server Actions and direct Drizzle database access. These are intentionally retained during the transition and must be migrated feature by feature. Do not treat the Express foundation as a completed production API.
 
 ## Planned modules
 
@@ -37,12 +36,11 @@ The existing Next.js application still contains legacy Server Actions, Better Au
 
 ## Local setup
 
-For a complete local PostgreSQL + application setup, follow [Local Development](../docs/local-development.md).
+For PostgreSQL and application setup, follow [Local Development](../docs/local-development.md).
 
-At a minimum:
 1. Copy `.env.example` to `.env`.
 2. Set `DATABASE_URL` to the PostgreSQL instance you intend to use.
-3. Set `DATABASE_SSL=disable` only when connecting to a local development database.
+3. Set `DATABASE_SSL=disable` only for local PostgreSQL.
 4. Install workspace dependencies from the repository root.
 5. Run `pnpm dev:backend`.
 
@@ -59,17 +57,24 @@ The API reads its server-only `DATABASE_URL`. TLS certificate and hostname verif
 
 ## Neon PostgreSQL live testing
 
-For the shared live-testing environment, configure server-only secrets:
+- `DATABASE_URL`: Neon **pooled** connection string (hostname includes `-pooler`) for runtime traffic.
+- `DATABASE_URL_UNPOOLED`: Neon **direct** connection string (hostname does not contain `-pooler`), reserved for future schema migrations and operations requiring a stable PostgreSQL session.
 
-- `DATABASE_URL`: Neon **pooled** connection string (hostname includes `-pooler`) for API runtime traffic.
-- `DATABASE_URL_UNPOOLED`: Neon **direct** connection string (hostname does not contain `-pooler`), reserved for schema migrations and operations requiring a stable PostgreSQL session.
-
-Use the connection strings from Neon Console → Connect. Keep TLS certificate and hostname verification enabled. Do not put either URL in a `NEXT_PUBLIC_*` variable, commit it, or paste credentials into issues/PRs.
+Use the connection strings from Neon Console → Connect. Keep TLS verification enabled. Never put either URL in a `NEXT_PUBLIC_*` variable or commit credentials.
 
 ## Database safety
 
-The local Docker Compose database is disposable development infrastructure and is separate from Neon. Each developer's local database is independent. Never point local setup scripts at the shared Neon database unless the operation has been explicitly reviewed and approved.
+The local Docker Compose database is separate from Neon. Never point local setup scripts at shared Neon unless the operation has been reviewed and approved.
 
-The frontend's legacy Better Auth/Drizzle integration remains authoritative until a schema-preserving migration and backend authentication parity are implemented and verified. Do not run the legacy schema bootstrap or demo seed against a production/shared database. Do not assume the current backend has domain migrations or a complete production API.
+The frontend's Better Auth/Drizzle integration remains authoritative until a schema-preserving migration and backend authentication parity are implemented and verified. Do not run legacy schema bootstrap or demo seed scripts against a production/shared database.
 
-See [Target Architecture](../docs/architecture/target-architecture.md) and [Frontend–Backend Integration Guide](../docs/api-integration.md).
+## Vercel runtime
+
+The existing Vercel project runs the frontend and backend as two Vercel Services. The backend uses a compiled CommonJS entrypoint:
+
+- The backend service root is `backend/`.
+- Its service build command is `pnpm build`, which compiles `src/` into `dist/`.
+- Its entrypoint is `dist/index.js`, compiled as CommonJS (`package.json` has `"type": "commonjs"`).
+- Do not point the Vercel service at the raw TypeScript entrypoint; Vercel's earlier preview bundled dependent TypeScript modules as ESM while loading them as CommonJS, producing `Cannot use import statement outside a module`.
+- Local development continues to use `pnpm dev:backend` and `src/server.ts`.
+
